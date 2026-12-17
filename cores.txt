@@ -1,32 +1,94 @@
 # One core per line: libretro-super core name | system | y = chosen by default in the kit's menu
-# Kept short on purpose: cores a 4 x Cortex-A7 / Mali-400 / 256 MB handheld can run. Add a line to offer another one.
+# Lines starting with ## are headings in the menu. Cores a 4 x Cortex-A7 / Mali-400 / 256 MB device can run, from light to heavy
+# ("slow" in the text = may be too slow for full speed). Add a line to offer another core.
+## Nintendo
 snes9x|SNES / Super Famicom|y
-snes9x2010|SNES (lighter, for slow games)|n
+snes9x2005_plus|SNES (lighter)|n
+snes9x2010|SNES (light)|n
+chimerasnes|SNES (fast, unofficial)|n
 fceumm|NES / Famicom, Famicom Disk System|y
 nestopia|NES (more accurate)|n
+quicknes|NES (fast)|n
 gambatte|Game Boy / Game Boy Color|y
+gearboy|Game Boy / Game Boy Color (light)|n
+sameboy|Game Boy / Game Boy Color (accurate)|n
+tgbdual|Game Boy two-player link|n
 mgba|Game Boy Advance (also GB/GBC)|y
 gpsp|Game Boy Advance (fast, dynarec)|n
-genesis_plus_gx|Mega Drive, Master System, Game Gear, Sega CD|y
+vba_next|Game Boy Advance (light)|n
+pokemini|Pokemon Mini|n
+mednafen_vb|Virtual Boy|n
+desmume2015|Nintendo DS (slow)|n
+## Sega
+genesis_plus_gx|Mega Drive, Master System, Game Gear, Sega CD, SG-1000|y
+genesis_plus_gx_wide|Mega Drive (widescreen picture)|n
 picodrive|Mega Drive, 32X, Master System, Sega CD (dynarec)|y
-pcsx_rearmed|PlayStation (dynarec)|y
+gearsystem|Master System / Game Gear / SG-1000|n
+clownmdemu|Mega Drive / Sega CD|n
+yabasanshiro|Saturn (slow)|n
+## Sony / NEC / SNK
+pcsx_rearmed|PlayStation 1 (dynarec)|y
 mednafen_pce_fast|PC Engine / TurboGrafx-16|y
 mednafen_supergrafx|PC Engine SuperGrafx|n
-fbneo|Arcade: Neo Geo, CPS-1/2/3 and more (FinalBurn Neo)|y
+neocd|Neo Geo CD|n
+mednafen_ngp|Neo Geo Pocket|n
+## Arcade
+fbneo|Arcade: Neo Geo, CPS-1/2/3, Konami, Sega and more (FinalBurn Neo)|y
 fbalpha2012|Arcade: FinalBurn Alpha 2012 (lighter)|n
+fbalpha2012_cps1|Arcade: Capcom CPS-1 (FB Alpha 2012)|n
+fbalpha2012_cps2|Arcade: Capcom CPS-2 (FB Alpha 2012)|n
+fbalpha2012_neogeo|Arcade: Neo Geo (FB Alpha 2012)|n
 mame2003_plus|Arcade: MAME 2003-Plus|y
 mame2003|Arcade: MAME 2003|n
+mame2000|Arcade: MAME 2000 (very light)|n
+## Atari and other consoles
 stella2014|Atari 2600|y
 atari800|Atari 800 / 5200|n
 prosystem|Atari 7800|n
 handy|Atari Lynx|n
-mednafen_wswan|WonderSwan|n
-mednafen_ngp|Neo Geo Pocket|n
-mednafen_vb|Virtual Boy|n
-vecx|Vectrex|n
-o2em|Magnavox Odyssey 2|n
-bluemsx|MSX|n
-vice_x64|Commodore 64|n
-puae|Amiga|n
+mednafen_lynx|Atari Lynx (Mednafen)|n
+virtualjaguar|Atari Jaguar (slow)|n
 hatari|Atari ST|n
+o2em|Magnavox Odyssey 2 / Videopac|n
+freeintv|Intellivision|n
+freechaf|Fairchild Channel F|n
+vecx|Vectrex|n
+mednafen_wswan|WonderSwan / WonderSwan Color|n
+## Home computers
+vice_x64|Commodore 64|n
+vice_x128|Commodore 128|n
+vice_xvic|Commodore VIC-20|n
+vice_xplus4|Commodore Plus/4|n
+vice_xpet|Commodore PET|n
+frodo|Commodore 64 (light)|n
+puae|Amiga|n
+bluemsx|MSX / MSX2 / ColecoVision / SG-1000|n
+fmsx|MSX (light)|n
+fuse|ZX Spectrum|n
+81|ZX81|n
+cap32|Amstrad CPC|n
+crocods|Amstrad CPC (light)|n
+theodore|Thomson MO5 / TO7|n
+np2kai|NEC PC-98|n
+px68k|Sharp X68000|n
+quasi88|NEC PC-8801|n
+x1|Sharp X1|n
+dosbox_svn|DOS (slow for later games)|n
+## Games and engines
 prboom|Doom|n
+tyrquake|Quake|n
+ecwolf|Wolfenstein 3D|n
+nxengine|Cave Story|n
+xrick|Rick Dangerous|n
+mrboom|Bomberman-style|n
+reminiscence|Flashback|n
+cannonball|OutRun|n
+easyrpg|RPG Maker 2000/2003|n
+scummvm|Point-and-click adventures (ScummVM, slow)|n
+lutro|LOVE 2D games (Lua)|n
+tic80|TIC-80 fantasy computer|n
+lowresnx|LowRes NX fantasy computer|n
+uzem|Uzebox|n
+2048|2048 puzzle|n
+dinothawr|Dinothawr puzzle|n
+gw|Game & Watch handhelds|n

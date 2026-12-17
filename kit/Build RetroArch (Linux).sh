@@ -6,7 +6,7 @@
 set -u
 KIT="$(cd "$(dirname "$0")" && pwd)"
 cd "$KIT" || exit 1
-YES=0; WHAT=""; CORES=""; RAVER=""
+YES=0; WHAT=""; CORES=""; RAVER=""; EXTRA=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --yes) YES=1 ;;
@@ -73,29 +73,58 @@ if [ "$WHAT" != cores ]; then
     [ -n "$RAVER" ] && RAREF="$RAVER"
 fi
 
-# 3b. the cores: a short list (builder/cores.txt), the usual ones marked
+# 3b. the cores: a list (builder/cores.txt) where typing a number switches that core on or off; Enter starts the build
 if [ "$WHAT" != ra ] && [ -z "$CORES" ] && [ "$YES" = 1 ]; then
     CORES="$(grep "|y\$" "$CORELIST" | cut -d"|" -f1 | tr -d " " | tr "\n" " ")"
 fi
 if [ "$WHAT" != ra ] && [ -z "$CORES" ]; then
-    echo "Which cores? (the list is in builder/cores.txt; add a line there to offer another core)"
-    n=0; DEFAULTS=""; NAMES=()
+    NAMES=(); SYS=(); SEL=(); HEAD=()
+    n=0; pending=""
     while IFS='|' read -r name system dflt; do
-        case "$name" in ''|'#'*) continue ;; esac
-        n=$((n+1)); NAMES[$n]="$name"
-        mark=" "; [ "$dflt" = y ] && { mark="*"; DEFAULTS="$DEFAULTS $name"; }
-        printf ' %s %2d) %-20s %s\n' "$mark" "$n" "$name" "$system"
+        case "$name" in '') continue ;; '## '*) pending="${name#\#\# }"; continue ;; '#'*) continue ;; esac
+        n=$((n+1)); NAMES[$n]="$name"; SYS[$n]="$system"; HEAD[$n]="$pending"; pending=""
+        if [ "$dflt" = y ]; then SEL[$n]=1; else SEL[$n]=0; fi
     done < "$CORELIST"
-    echo "  (* = the usual choice)"
-    echo "Type the numbers of the cores you want (for example: 1 3 5), or  Enter = the * ones,  a = all of them above,  or core names."
-    read -r -p "Cores: " c
-    if [ -z "$c" ]; then CORES="$DEFAULTS"
-    elif [ "$c" = a ]; then CORES="all"
-    else
-        CORES=""
-        for w in $c; do
-            if [[ "$w" =~ ^[0-9]+$ ]] && [ "$w" -ge 1 ] && [ "$w" -le "$n" ]; then CORES="$CORES ${NAMES[$w]}"; else CORES="$CORES $w"; fi
+    show_cores() {
+        local k mark
+        echo
+        for k in $(seq 1 "$n"); do
+            [ -n "${HEAD[$k]}" ] && printf '\n  -- %s --\n' "${HEAD[$k]}"
+            mark="[ ]"; [ "${SEL[$k]}" = 1 ] && mark="[x]"
+            printf '  %s %2d) %-20s %s\n' "$mark" "$k" "${NAMES[$k]}" "${SYS[$k]}"
         done
+        echo
+        c=0; for k in $(seq 1 "$n"); do [ "${SEL[$k]}" = 1 ] && c=$((c+1)); done
+        echo "  $c core(s) selected."
+    }
+    echo "Which cores? (the list is in builder/cores.txt; add a line there to offer another core)"
+    while true; do
+        show_cores
+        echo "Type a number to switch that core on or off (several: 3 7 12), a core name from libretro-super to add it,"
+        echo "  a = all, n = none, d = the usual ones again, or just press Enter to start building."
+        read -r -p "> " c
+        [ -z "$c" ] && break
+        for w in $c; do
+            if [[ "$w" =~ ^[0-9]+$ ]] && [ "$w" -ge 1 ] && [ "$w" -le "$n" ]; then
+                if [ "${SEL[$w]}" = 1 ]; then SEL[$w]=0; else SEL[$w]=1; fi
+            elif [ "$w" = a ]; then for k in $(seq 1 "$n"); do SEL[$k]=1; done
+            elif [ "$w" = n ]; then for k in $(seq 1 "$n"); do SEL[$k]=0; done
+            elif [ "$w" = d ]; then
+                for k in $(seq 1 "$n"); do SEL[$k]=0; grep -q "^${NAMES[$k]}|.*|y\$" "$CORELIST" && SEL[$k]=1; done
+            else
+                found=0
+                for k in $(seq 1 "$n"); do [ "${NAMES[$k]}" = "$w" ] && { if [ "${SEL[$k]}" = 1 ]; then SEL[$k]=0; else SEL[$k]=1; fi; found=1; }; done
+                if [ "$found" = 0 ]; then
+                    case " $EXTRA " in *" $w "*) EXTRA="$(echo " $EXTRA " | sed "s/ $w / /")" ;; *) EXTRA="$EXTRA $w" ;; esac
+                fi
+            fi
+        done
+    done
+    CORES=""; for k in $(seq 1 "$n"); do [ "${SEL[$k]}" = 1 ] && CORES="$CORES ${NAMES[$k]}"; done
+    CORES="$CORES$EXTRA"
+    if [ -z "${CORES// /}" ]; then
+        if [ "$WHAT" = cores ]; then echo "No core selected: nothing to build."; exit 1; fi
+        WHAT=ra; echo "No core selected: building RetroArch only."
     fi
     echo
 fi
