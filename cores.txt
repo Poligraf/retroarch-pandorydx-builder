@@ -1,0 +1,32 @@
+# One core per line: libretro-super core name | system | y = chosen by default in the kit's menu
+# Kept short on purpose: cores a 4 x Cortex-A7 / Mali-400 / 256 MB handheld can run. Add a line to offer another one.
+snes9x|SNES / Super Famicom|y
+snes9x2010|SNES (lighter, for slow games)|n
+fceumm|NES / Famicom, Famicom Disk System|y
+nestopia|NES (more accurate)|n
+gambatte|Game Boy / Game Boy Color|y
+mgba|Game Boy Advance (also GB/GBC)|y
+gpsp|Game Boy Advance (fast, dynarec)|n
+genesis_plus_gx|Mega Drive, Master System, Game Gear, Sega CD|y
+picodrive|Mega Drive, 32X, Master System, Sega CD (dynarec)|y
+pcsx_rearmed|PlayStation (dynarec)|y
+mednafen_pce_fast|PC Engine / TurboGrafx-16|y
+mednafen_supergrafx|PC Engine SuperGrafx|n
+fbneo|Arcade: Neo Geo, CPS-1/2/3 and more (FinalBurn Neo)|y
+fbalpha2012|Arcade: FinalBurn Alpha 2012 (lighter)|n
+mame2003_plus|Arcade: MAME 2003-Plus|y
+mame2003|Arcade: MAME 2003|n
+stella2014|Atari 2600|y
+atari800|Atari 800 / 5200|n
+prosystem|Atari 7800|n
+handy|Atari Lynx|n
+mednafen_wswan|WonderSwan|n
+mednafen_ngp|Neo Geo Pocket|n
+mednafen_vb|Virtual Boy|n
+vecx|Vectrex|n
+o2em|Magnavox Odyssey 2|n
+bluemsx|MSX|n
+vice_x64|Commodore 64|n
+puae|Amiga|n
+hatari|Atari ST|n
+prboom|Doom|n

@@ -5,7 +5,16 @@ toolchain (Linaro GCC 6.3.1 against the device's own libraries) and packs `retro
 
 Not tested on the device unless a release says so. No ROMs, no binaries and no copies of the box's files are in this repo.
 
-## Build
+## The user kit (build it on your own PC, no toolchain checkout needed)
+
+`kit/make-kit.sh --toolchain /opt/pandorydx --out DIR` makes `retroarch-builder-linux.tar.gz`, `-windows.zip` and `-mac.zip`
+(about 170-215 MB each: the Linaro compiler, the device libraries the build links, the API headers, the builder). The user
+starts one file (`Build RetroArch (Linux).sh`, `(Windows).bat` through WSL, `(Mac).command` through Docker) and chooses what to
+build (RetroArch, cores, both), which RetroArch (newest stable by default) and which cores (`cores.txt`, a short list). The result
+is `output/pandory` + `output/roms_pandory`. Tested: the Linux kit from a fresh extract (RetroArch v1.22.2 and two cores).
+Not tested: the Windows and Mac starters.
+
+## Build (with the toolchain checkout)
 
 Needs `/opt/pandorydx` (the Pandory toolchain checkout), git, make, python3, zip, ccache optional.
 

@@ -32,7 +32,10 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ---------- settings (environment overrides) ----------
-PANDORYDX_ROOT="${PANDORYDX_ROOT:-/opt/pandorydx}"
+# In the user kit the toolchain pieces are in ../sdk (next to builder/); otherwise the toolchain checkout.
+if [ -z "${PANDORYDX_ROOT:-}" ]; then
+	if [ -d "$HERE/../sdk/existing_toolchain_gcc_6.3.1_linaro" ]; then PANDORYDX_ROOT="$(cd "$HERE/../sdk" && pwd)"; else PANDORYDX_ROOT=/opt/pandorydx; fi
+fi
 SYSROOT="${SYSROOT:-}"                    # default: the Linaro sysroot
 WORK="${WORK:-$PWD/work}"
 OUT="${OUT:-$PWD/out}"
@@ -41,25 +44,11 @@ PANDORY_FASTMATH="${PANDORY_FASTMATH:-0}"  # 1 adds -ffast-math to the cores (ca
 HOST_TEST="${HOST_TEST:-0}"                # 1 = build for this PC (only to test this script)
 GAME=retroarch                             # folder / zip / launcher name (lowercase, no spaces)
 
-# Cores to try. A name must exist in libretro-super's rules (checked below).
-DEFAULT_CORES="
-2048 3dengine 81 opera bk bluemsx cannonball cap32 chailove clownmdemu craft crocods dice dinothawr
-doublecherrygb easyrpg ecwolf fmsx frodo fuse gearsystem genesis_plus_gx_wide gme gpsp gw handy hatari
-lutro lowresnx mrboom mu nekop2 np2kai numero nxengine oberon openlara pocketcdg prboom puae px68k
-quasi88 reminiscence remotejoy rustynes squirreljme tamalibretro tgbdual theodore thepowdertoy tic80
-tyrquake uw8 uzem vemulator virtualjaguar x1 xrick
-fceumm nestopia quicknes
-snes9x snes9x2002 snes9x2005 snes9x2005_plus snes9x2010 chimerasnes
-gambatte gearboy sameboy
-mgba vba_next vbam
-genesis_plus_gx picodrive
-pcsx_rearmed
-mednafen_pce_fast mednafen_supergrafx mednafen_lynx mednafen_ngp mednafen_wswan mednafen_vb mednafen_gba mednafen_pcfx
-stella2014 atari800 vecx prosystem
-vice_x64 vice_x64sc vice_x128 vice_xvic vice_xpet vice_xplus4 vice_xcbm2 vice_xcbm5x0 vice_xscpu64
-fbneo fbalpha2012 fbalpha2012_cps1 fbalpha2012_cps2 fbalpha2012_neogeo mame2000 mame2003 mame2003_plus
-neocd freeintv freechaf pokemini o2em
-scummvm"
+# The short list of cores is in cores.txt next to this script (name | system | y = chosen by default); "all" means that list.
+DEFAULT_CORES=""
+if [ -f "$HERE/cores.txt" ]; then
+	DEFAULT_CORES="$(grep -v '^#' "$HERE/cores.txt" | cut -d'|' -f1 | tr -d ' ' | grep -v '^$' | tr '\n' ' ')"
+fi
 
 # ---------- options ----------
 DO_RA=1; DO_CORES=1; DO_PACKAGE=1; CORES=""; USE_RECIPE=0; RA_REF=""
@@ -84,7 +73,8 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 # ---------- toolchain: Linaro GCC 6.3.1 from the toolchain checkout (CLAUDE.md section 3) ----------
 LINARO="$PANDORYDX_ROOT/existing_toolchain_gcc_6.3.1_linaro"
 DEVLIBS="$PANDORYDX_ROOT/libraries_from_pandoradx"     # the device's real libraries: what we link against
-DEVINC="$WORK/devinc"                                  # API headers the Linaro sysroot lacks (filled below)
+DEVINC="$WORK/devinc"                                  # API headers the Linaro sysroot lacks (the kit has them in sdk/include)
+[ -f "$PANDORYDX_ROOT/include/EGL/egl.h" ] && DEVINC="$PANDORYDX_ROOT/include"
 LINKLIBS="$WORK/devlibs"                               # unversioned link names (libEGL.so -> libMali.so)
 if [ "$HOST_TEST" = 1 ]; then
 	export CC="${CC:-gcc}" CXX="${CXX:-g++}" STRIP="${STRIP:-strip}" AR="${AR:-ar}"
@@ -127,13 +117,15 @@ for t in $need; do command -v $t >/dev/null || die "missing tool: $t"; done
 # declarations, so the PC's copies serve (we still link the device's own libraries). zlib: the toolchain's
 # own copy under ports/.cache/zlib-inc if there is one.
 if [ "$HOST_TEST" != 1 ]; then
-	mkdir -p "$DEVINC" "$LINKLIBS"
+	mkdir -p "$LINKLIBS"
+	if [ "$DEVINC" = "$WORK/devinc" ]; then mkdir -p "$DEVINC"
 	for f in KHR EGL GLES2 GLES3 gbm.h libdrm xf86drm.h xf86drmMode.h alsa libudev.h; do
 		[ -e "/usr/include/$f" ] && ln -sfn "/usr/include/$f" "$DEVINC/$f"
 	done
 	for f in zlib.h zconf.h; do
 		for d in "$PANDORYDX_ROOT/ports/.cache/zlib-inc" /usr/include; do [ -e "$d/$f" ] && { ln -sfn "$d/$f" "$DEVINC/$f"; break; }; done
 	done
+	fi
 	miss=""
 	for h in EGL/egl.h GLES2/gl2.h gbm.h libdrm/drm.h xf86drm.h alsa/asoundlib.h libudev.h zlib.h; do
 		[ -e "$DEVINC/$h" ] || miss="$miss $h"
