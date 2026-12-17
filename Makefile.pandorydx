@@ -1,0 +1,273 @@
+#########################
+## Toolchain variables ##
+#########################
+# Standalone build for the Pandory DX (Rockchip RK3128, Cortex-A7 NEON, Mali-400 GLES2,
+# KMS/DRM + EGL + GBM, ALSA, udev), in the style of Makefile.retrofw: no ./configure.
+#
+# Usage (CC, CXX, AR, STRIP, CFLAGS come from the environment, as in the build script):
+#   make -f Makefile.pandorydx -j$(nproc)
+#   make -f Makefile.pandorydx clean
+#   make -f Makefile.pandorydx print-OBJ      (inspect any variable)
+#
+# Note: CFLAGS from the environment are NOT used (the file sets its own, below).
+# Every toolchain variable can be overridden on the command line or the environment.
+
+PANDORYDX_ROOT ?= /opt/pandorydx
+LINARO ?= $(PANDORYDX_ROOT)/existing_toolchain_gcc_6.3.1_linaro
+
+ifeq ($(origin CC),default)
+CC  = $(LINARO)/bin/arm-linux-gnueabihf-gcc
+endif
+ifeq ($(origin CXX),default)
+CXX = $(LINARO)/bin/arm-linux-gnueabihf-g++
+endif
+ifeq ($(origin STRIP),default)
+STRIP = $(LINARO)/bin/arm-linux-gnueabihf-strip
+endif
+
+# Sysroot with the device's headers and libraries (EGL, GLESv2, gbm, drm, asound, udev, z).
+# Leave empty if the compiler wrapper already knows its sysroot.
+SYSROOT ?= $(LINARO)/arm-linux-gnueabihf/libc
+# API headers (EGL, GLES2, gbm, libdrm, alsa, libudev, zlib: the Linaro sysroot has none of them) and the
+# device's own libraries to link against. The build script fills both folders.
+DEVINC ?=
+DEVLIBS ?= $(PANDORYDX_ROOT)/libraries_from_pandoradx
+ifneq ($(SYSROOT),)
+SYSROOT_FLAGS = --sysroot=$(SYSROOT)
+endif
+
+#########################
+#########################
+
+PACKAGE_NAME = retroarch
+PANDORYDX = 1
+
+DEBUG ?= 0
+# 1 = build on a PC (no NEON/ARM flags): only for checking that the source compiles
+HOST_CHECK ?= 0
+
+# ---- platform ----
+HAVE_C99 = 1
+HAVE_CC = 1
+HAVE_CC_RESAMPLER = 1
+HAVE_CXX = 1
+HAVE_DYNAMIC = 1
+HAVE_GETOPT_LONG = 1
+HAVE_MMAP = 1
+HAVE_THREADS = 1
+HAVE_ZLIB = 1
+HAVE_7ZIP = 1
+HAVE_NETWORKING = 1
+HAVE_GETADDRINFO = 1
+HAVE_COMMAND = 1
+HAVE_STDIN_CMD = 0
+
+# ---- video: KMS/DRM + EGL + GLES2 on the Mali-400 ----
+HAVE_KMS = 1
+HAVE_EGL = 1
+HAVE_OPENGLES = 1
+HAVE_OPENGLES3 = 0
+HAVE_OPENGL = 0
+HAVE_OPENGL1 = 0
+HAVE_OPENGL_CORE = 0
+HAVE_VULKAN = 0
+HAVE_X11 = 0
+HAVE_WAYLAND = 0
+HAVE_SDL = 0
+HAVE_SDL2 = 0
+HAVE_GLSL = 1
+HAVE_SHADERPIPELINE = 1
+HAVE_VIDEO_FILTER = 1
+HAVE_DSP_FILTER = 1
+HAVE_FILTERS_BUILTIN = 1
+HAVE_STATIC_VIDEO_FILTERS = 1
+HAVE_STATIC_AUDIO_FILTERS = 1
+HAVE_OVERLAY = 1
+HAVE_SCREENSHOTS = 1
+HAVE_FREETYPE = 0
+HAVE_GFX_WIDGETS = 0
+
+# ---- audio and input ----
+HAVE_ALSA = 1
+HAVE_OSS = 0
+HAVE_PULSE = 0
+HAVE_JACK = 0
+HAVE_TINYALSA = 0
+HAVE_UDEV = 1
+HAVE_HID = 0
+HAVE_NEON = 1
+HAVE_FLOATHARD = 1
+
+# ---- menu ----
+HAVE_MENU = 1
+HAVE_MENU_COMMON = 1
+HAVE_RGUI = 1
+HAVE_MATERIALUI = 0
+HAVE_XMB = 0
+HAVE_OZONE = 0
+
+# ---- features ----
+HAVE_CONFIGFILE = 1
+HAVE_CORE_INFO_CACHE = 1
+HAVE_LIBRETRODB = 1
+HAVE_PATCH = 1
+HAVE_XDELTA = 0
+HAVE_CHEATS = 1
+HAVE_REWIND = 1
+HAVE_RUNAHEAD = 1
+HAVE_CHEEVOS = 1
+HAVE_IMAGEVIEWER = 1
+HAVE_LANGEXTRA = 1
+HAVE_AUDIOMIXER = 1
+HAVE_BSV_MOVIE = 1
+HAVE_STB_IMAGE = 1
+HAVE_RBMP = 1
+HAVE_RJPEG = 1
+HAVE_RPNG = 1
+HAVE_RWEBP = 1
+HAVE_RDDS = 1
+HAVE_RVORBIS = 1
+HAVE_RMP3 = 1
+HAVE_RMODTRACKER = 1
+HAVE_CRYPTO = 1
+HAVE_KEYCHAIN = 1
+# https for RetroAchievements: mbedTLS from RetroArch's own deps/ (the CA list is built in: libretro-common/net/cacert.h)
+HAVE_BUILTINMBEDTLS = 1
+HAVE_CORE_SIGNATURES = 1
+HAVE_CORE_LOAD_CHECK = 1
+HAVE_CHD = 1
+HAVE_RCHD = 1
+HAVE_DISCORD = 0
+HAVE_ONLINE_UPDATER = 1
+HAVE_UPDATE_CORES = 1
+HAVE_UPDATE_ASSETS = 1
+HAVE_UPDATE_CORE_INFO = 1
+
+OS = Linux
+TARGET = retroarch
+
+OBJ :=
+LINK := $(CXX)
+
+# Device libraries (names as on the device; see the NEEDED list of the stock binary)
+OPENGLES_LIBS = -lGLESv2
+EGL_LIBS = -lEGL
+GBM_LIBS = -lgbm
+DRM_CFLAGS = -I$(DEVINC)/libdrm
+DRM_LIBS = -ldrm
+ALSA_LIBS = -lasound
+UDEV_LIBS = -ludev
+ZLIB_LIBS = -lz
+DYLIB_LIB = -ldl
+
+# CPU: Cortex-A7, NEON-VFPv4, hard float (same flags as the build script's CFLAGS)
+NEON_CFLAGS = -mfpu=neon-vfpv4
+NEON_ASFLAGS = -mfpu=neon-vfpv4
+FLOATHARD_CFLAGS = -mfloat-abi=hard
+
+DEF_FLAGS := $(SYSROOT_FLAGS) $(if $(DEVINC),-isystem $(DEVINC))
+ifneq ($(HOST_CHECK),1)
+DEF_FLAGS += -mcpu=cortex-a7 -mtune=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard
+endif
+DEF_FLAGS += -fomit-frame-pointer -ffunction-sections -fdata-sections -fno-semantic-interposition
+DEF_FLAGS += -I. -Ideps -Ilibretro-common/include -MMD
+DEF_FLAGS += -Wall -Wno-unused-variable
+DEF_FLAGS += -std=gnu99 -D_GNU_SOURCE
+LIBS := -lm -lrt -ldl -pthread
+CFLAGS :=
+CXXFLAGS := -fno-exceptions -fno-rtti -std=c++11 -D__STDC_CONSTANT_MACROS
+ASFLAGS :=
+LDFLAGS := -Wl,--gc-sections -Wl,-O1 $(SYSROOT_FLAGS) -L$(DEVLIBS) -Wl,-rpath-link,$(DEVLIBS) -Wl,--allow-shlib-undefined
+INCLUDE_DIRS =
+LIBRARY_DIRS =
+DEFINES := -DRARCH_INTERNAL -D_FILE_OFFSET_BITS=64 -UHAVE_STATIC_DUMMY
+DEFINES += -DHAVE_C99=1 -DHAVE_CXX=1 -DHAVE_GETOPT_LONG=1 -DHAVE_DYNAMIC=1
+DEFINES += -DHAVE_FILTERS_BUILTIN -DPANDORYDX
+# Makefile.common only picks source files from the HAVE_* switches; the code's #ifdefs need the defines too
+# (a configure run would put them in config.h). Without these the binary has no ALSA, udev or KMS driver.
+DEFINES += -DHAVE_ALSA -DHAVE_UDEV -DHAVE_KMS -DHAVE_EPOLL -DHAVE_DYLIB
+DEFINES += -DGLOBAL_CONFIG_DIR='"/etc"'
+
+OBJDIR_BASE := obj-unix
+
+ifeq ($(DEBUG), 1)
+   OBJDIR := $(OBJDIR_BASE)/debug
+   DEF_FLAGS += -O0 -g -DDEBUG -D_DEBUG
+else
+   OBJDIR := $(OBJDIR_BASE)/release
+   DEF_FLAGS += -O3 -DNDEBUG
+endif
+
+include Makefile.common
+
+# keyboard-as-joystick driver (see input/drivers_joypad/pandorydx_joypad.c)
+OBJ += input/drivers_joypad/pandorydx_joypad.o
+
+DEF_FLAGS += $(INCLUDE_DIRS)
+LDFLAGS += $(CFLAGS) $(CXXFLAGS) $(DEF_FLAGS)
+CFLAGS += $(DEF_FLAGS)
+CXXFLAGS += $(DEF_FLAGS)
+
+HEADERS = $(wildcard */*/*.h) $(wildcard */*.h) $(wildcard *.h)
+
+ifneq ($(V),1)
+        Q := @
+endif
+
+RARCH_OBJ := $(addprefix $(OBJDIR)/,$(OBJ))
+
+all: $(TARGET)
+
+define INFO
+CC: $(CC)
+CXX: $(CXX)
+CFLAGS: $(CFLAGS)
+CXXFLAGS: $(CXXFLAGS)
+DEFINES: $(DEFINES)
+LDFLAGS: $(LDFLAGS)
+LIBS: $(LIBS)
+endef
+export INFO
+
+info:
+	@echo "$$INFO"
+
+-include $(RARCH_OBJ:.o=.d)
+
+$(TARGET): $(RARCH_OBJ)
+	@$(if $(Q), $(shell echo echo LD $@),)
+	$(Q)$(LINK) -o $@ $(RARCH_OBJ) $(LIBS) $(LDFLAGS) $(LIBRARY_DIRS)
+ifeq ($(STRIP_BIN),1)
+	$(STRIP) --strip-unneeded $@
+endif
+
+$(OBJDIR)/%.o: %.c
+	@mkdir -p $(dir $@)
+	@$(if $(Q), $(shell echo echo CC $<),)
+	$(Q)$(CC) $(CPPFLAGS) $(CFLAGS) $(DEFINES) -c -o $@ $<
+
+$(OBJDIR)/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	@$(if $(Q), $(shell echo echo CXX $<),)
+	$(Q)$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(DEFINES) -MMD -c -o $@ $<
+
+$(OBJDIR)/%.o: %.m
+	@mkdir -p $(dir $@)
+	@$(if $(Q), $(shell echo echo OBJC $<),)
+	$(Q)$(CXX) $(OBJCFLAGS) $(DEFINES) -MMD -c -o $@ $<
+
+$(OBJDIR)/%.o: %.S $(HEADERS)
+	@mkdir -p $(dir $@)
+	@$(if $(Q), $(shell echo echo AS $<),)
+	$(Q)$(CC) $(CFLAGS) $(ASFLAGS) $(DEFINES) -c -o $@ $<
+
+clean:
+	@$(if $(Q), echo $@,)
+	$(Q)rm -rf $(OBJDIR_BASE)
+	$(Q)rm -f $(TARGET)
+	$(Q)rm -f *.d
+
+.PHONY: all clean info
+
+print-%:
+	@echo '$*=$($*)'

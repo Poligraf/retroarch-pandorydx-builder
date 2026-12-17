@@ -1,0 +1,8 @@
+out/
+work/
+reference/
+*.zip
+*.log
+*.orig
+*.rej
+__pycache__/

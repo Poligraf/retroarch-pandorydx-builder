@@ -1,0 +1,149 @@
+#!/bin/sh
+# redirect.sh: point every RetroArch game start at the new RetroArch (pandory/retroarch/), for THIS SESSION ONLY.
+# Lives in <card>/roms_pandory/scripts/.  Run it from the front end: it switches the redirect on, run it again to switch it off.
+# From a shell:  sh redirect.sh on | off | status
+#
+# How (nothing on the device is changed or written to disk except new files in /tmp and the card's game folder):
+#   * /tmp/ra_redirect_stock  <- bind mount of the stock /usr/bin/retroarch (so it can still be started)
+#   * /usr/bin/retroarch      <- bind mount of a small wrapper (/tmp/ra_redirect_wrapper.sh)
+# The stock menu, dxnative and every launcher that starts /usr/bin/retroarch now start the wrapper, which finds the
+# game the stock menu picked (the record /tmp/retro_tmp, else /tmp/pandory_rom), keeps the stock config the menu
+# wrote (-c), adds retroarch.overrides.cfg, and runs the new RetroArch with our core of the same name (else the core the
+# menu asked for). If the new RetroArch cannot start (no game found, no core, or it dies within 5 s with an error),
+# the wrapper starts the STOCK RetroArch with the original arguments, so the game still starts.
+# Mounts are not kept over a reboot: after a power cycle everything is stock again.  Log: redirect.log in the game folder.
+
+TARGET="${RA_TARGET:-/usr/bin/retroarch}"
+STOCKCOPY="${RA_STOCKCOPY:-/tmp/ra_redirect_stock}"
+WRAPPER="${RA_WRAPPER:-/tmp/ra_redirect_wrapper.sh}"
+STATE="${RA_STATE:-/tmp/ra_redirect.on}"
+MOUNTS="${RA_MOUNTS:-/proc/mounts}"
+
+GAME_DIR="${RA_GAME_DIR:-}"
+if [ -z "$GAME_DIR" ]; then
+    for DIR in /media/usb0/pandory/retroarch /media/sdcard/pandory/retroarch /mnt/sdcard/pandory/retroarch /media/mmcblk1p1/pandory/retroarch; do
+        if [ -x "$DIR/retroarch" ]; then GAME_DIR="$DIR"; break; fi
+    done
+fi
+LOG="${GAME_DIR:-/tmp}/redirect.log"
+say() { echo "[$(date +%H:%M:%S)] $*" >> "$LOG"; echo "$*"; }
+
+write_wrapper() {   # $1 = file to write; GAME_DIR is put in
+cat > "$1" <<'WRAP_EOF'
+#!/bin/sh
+# Session-only stand-in for /usr/bin/retroarch (written by redirect.sh). Remove with: redirect.sh off
+GAME_DIR="__GAMEDIR__"
+TMPD="${RA_TMP:-/tmp}"
+STOCK="${RA_STOCKCOPY:-/tmp/ra_redirect_stock}"
+NEW="$GAME_DIR/retroarch"
+LOG="$GAME_DIR/redirect.log"
+say() { echo "[$(date +%H:%M:%S)] wrapper: $*" >> "$LOG" 2>/dev/null; }
+
+CORE=""; CFG=""; FS=""; VERB=""; PREV=""
+for A in "$@"; do
+    case "$PREV" in -L|--libretro) CORE="$A";; -c|--config) CFG="$A";; esac
+    case "$A" in --fullscreen) FS=1;; --verbose) VERB=1;; esac
+    PREV="$A"
+done
+
+stock() { say "starting the STOCK retroarch: $1"; exec "$STOCK" "$@"; }
+fallback() { R="$1"; shift; say "$R"; if [ -x "$STOCK" ]; then say "falling back to the stock retroarch"; exec "$STOCK" "$@"; fi; say "no stock copy to fall back to"; exit 1; }
+
+# the game. The stock menu serves it as an ENTRY under /tmp (/tmp/roms/<name> or /tmp/<id>.zip) and bind-mounts the real
+# file over that entry just before it starts RetroArch; the path it names can be absolute or relative to the folder
+# RetroArch is started in. So: take the entry's name from the record (first NUL only) or from pandory_rom, and look for it
+# as given, relative to the current folder, and under /tmp/roms and /tmp.
+RESOLVED=""
+try_entry() {   # $1 = a path or name; sets RESOLVED when a file is there
+    [ -n "$1" ] || return 1
+    NAME="$(basename "$1")"
+    for C in "$1" "$PWD/$1" "$TMPD/roms/$NAME" "$TMPD/$NAME" "$TMPD/$1"; do
+        if [ -f "$C" ]; then RESOLVED="$C"; return 0; fi
+    done
+    return 1
+}
+GAME=""
+if [ -f "$TMPD/retro_tmp" ]; then
+    # only up to the FIRST NUL: the field can hold leftover bytes of an earlier, longer path after it
+    REC="$(dd if="$TMPD/retro_tmp" bs=1 skip=284 count=256 2>/dev/null | tr '\000' '\n' | head -n 1)"
+    try_entry "$REC" && GAME="$RESOLVED"
+fi
+if [ -z "$GAME" ] && [ -f "$TMPD/pandory_rom" ]; then
+    L="$(head -n 1 "$TMPD/pandory_rom" 2>/dev/null)"
+    try_entry "$L" && GAME="$RESOLVED"
+fi
+if [ -z "$GAME" ]; then
+    # diagnostics only (names and sizes, never contents): what the stock menu left in /tmp
+    say "record path read: '$REC'"
+    say "cwd: $PWD"
+    say "pandory_rom: $(head -n 1 "$TMPD/pandory_rom" 2>/dev/null)"
+    say "files in $TMPD/roms: $(ls -l "$TMPD/roms" 2>/dev/null | awk '{print $5":"$NF}' | tr '\n' ' ' | cut -c1-500)"
+    say "mounts under $TMPD: $(grep " $TMPD/" /proc/mounts 2>/dev/null | awk '{print $2}' | tr '\n' ' ' | cut -c1-500)"
+    say "arguments: $(echo "$*" | cut -c1-200)"
+    fallback "no game found (retro_tmp / pandory_rom)" "$@"
+fi
+[ -x "$NEW" ] || fallback "new retroarch missing: $NEW" "$@"
+
+# the core: ours with the same file name, else the one the menu asked for
+USE_CORE=""
+B="$(basename "$CORE")"
+if [ -n "$B" ] && [ -f "$GAME_DIR/userdata/retroarch/cores/$B" ]; then USE_CORE="$GAME_DIR/userdata/retroarch/cores/$B"
+elif [ -n "$CORE" ] && [ -f "$CORE" ]; then USE_CORE="$CORE"; fi
+[ -n "$USE_CORE" ] || fallback "no core for '$CORE'" "$@"
+
+say "game=$GAME core=$USE_CORE (asked for: $CORE) config=$CFG"
+set -- "$@"   # the original arguments stay in "$@" for the fallback
+T0=$(date +%s)
+HOME="$GAME_DIR" "$NEW" ${FS:+--fullscreen} ${VERB:+--verbose} \
+    ${CFG:+-c "$CFG"} --appendconfig "$GAME_DIR/retroarch.overrides.cfg" \
+    -L "$USE_CORE" "$GAME" >> "$GAME_DIR/redirect-ra.log" 2>&1
+RC=$?
+T1=$(date +%s)
+say "new retroarch exit code $RC after $((T1 - T0)) s"
+if [ "$RC" -ne 0 ] && [ $((T1 - T0)) -lt 5 ] && [ -x "$STOCK" ]; then
+    say "it failed at start: falling back to the stock retroarch"
+    exec "$STOCK" "$@"
+fi
+exit "$RC"
+WRAP_EOF
+sed "s|__GAMEDIR__|$GAME_DIR|" "$1" > "$1.tmp" && cat "$1.tmp" > "$1" && rm -f "$1.tmp"
+chmod 755 "$1"
+}
+
+is_on() { [ -f "$STATE" ] && grep -q " $TARGET " "$MOUNTS" 2>/dev/null; }
+
+do_on() {
+    if is_on; then say "redirect is already ON"; return 0; fi
+    [ -n "$GAME_DIR" ] && [ -x "$GAME_DIR/retroarch" ] || { say "ERROR: new retroarch not found in pandory/retroarch/ on the card"; return 1; }
+    [ -f "$GAME_DIR/retroarch.overrides.cfg" ] || { say "ERROR: retroarch.overrides.cfg missing in $GAME_DIR"; return 1; }
+    [ -x "$TARGET" ] || { say "ERROR: $TARGET not found"; return 1; }
+    : > "$STOCKCOPY" || { say "ERROR: cannot create $STOCKCOPY"; return 1; }
+    mount --bind "$TARGET" "$STOCKCOPY" || { say "ERROR: mount --bind of the stock retroarch failed"; rm -f "$STOCKCOPY"; return 1; }
+    write_wrapper "$WRAPPER"
+    if ! mount --bind "$WRAPPER" "$TARGET"; then
+        say "ERROR: mount --bind of the wrapper over $TARGET failed; undoing"
+        umount "$STOCKCOPY"; rm -f "$STOCKCOPY" "$WRAPPER"; return 1
+    fi
+    echo on > "$STATE"
+    say "redirect ON: games started through $TARGET now run $GAME_DIR/retroarch (stock kept at $STOCKCOPY). Reboot or 'redirect.sh off' undoes it."
+}
+
+do_off() {
+    if [ ! -f "$STATE" ] && ! grep -q " $TARGET " "$MOUNTS" 2>/dev/null; then say "redirect is already OFF"; return 0; fi
+    if ! umount "$TARGET"; then say "ERROR: cannot unmount $TARGET (a game running? try again after it ends)"; return 1; fi
+    umount "$STOCKCOPY" 2>/dev/null
+    rm -f "$STATE" "$WRAPPER" "$STOCKCOPY"
+    say "redirect OFF: $TARGET is the stock retroarch again"
+}
+
+# The front end can start a script twice (the log showed ON then OFF 5 s apart), so a plain run only ever switches ON
+# (running it again changes nothing). Switching off is a different script name: redirect_off.sh (a copy of this file).
+case "$(basename "$0")" in redirect_off*) DEFAULT=off ;; *) DEFAULT=on ;; esac
+MODE="${1:-$DEFAULT}"
+case "$MODE" in
+    on) do_on ;;
+    off) do_off ;;
+    status) if is_on; then say "redirect is ON"; else say "redirect is OFF"; fi ;;
+    wrapper) write_wrapper "${2:?file}" ;;   # test hook: write the wrapper and stop
+    *) echo "usage: sh redirect.sh [on|off|status]" >&2; exit 2 ;;
+esac

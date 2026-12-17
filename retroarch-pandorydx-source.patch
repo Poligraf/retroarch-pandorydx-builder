@@ -1,0 +1,252 @@
+diff --git a/config.def.h b/config.def.h
+index a2f36da..d677c2a 100644
+--- a/config.def.h
++++ b/config.def.h
+@@ -1220,7 +1220,12 @@
+ #define DEFAULT_MAX_TIMING_SKEW  0.05f
+ 
+ /* Default audio volume in dB. (0.0 dB == unity gain). */
++#ifdef PANDORYDX
++/* Pandory DX: the speakers are loud and the mixer starts at its maximum, so RetroArch's own volume starts at -22 dB */
++#define DEFAULT_AUDIO_VOLUME -22.0f
++#else
+ #define DEFAULT_AUDIO_VOLUME 0.0f
++#endif
+ 
+ /* Default audio volume of the audio mixer in dB. (0.0 dB == unity gain). */
+ #define DEFAULT_AUDIO_MIXER_VOLUME 0.0f
+@@ -1289,8 +1294,9 @@
+ #define DEFAULT_APPLY_CHEATS_AFTER_LOAD false
+ 
+ 
+-#if defined(RETROFW) || defined(MIYOO)
+-/*RETROFW jz4760 has significant slowdown with default settings */
++#if defined(RETROFW) || defined(MIYOO) || defined(PANDORYDX)
++/*RETROFW jz4760 has significant slowdown with default settings. Pandory DX uses the same values (the desktop
++ * default, 20 MiB and every frame, made SNES rewind slow). */
+ #define DEFAULT_REWIND_BUFFER_SIZE (1 << 20)
+ #define DEFAULT_REWIND_BUFFER_SIZE_STEP 1
+ #define DEFAULT_REWIND_GRANULARITY 6
+diff --git a/input/drivers/udev_input.c b/input/drivers/udev_input.c
+index e12b536..8de08f2 100644
+--- a/input/drivers/udev_input.c
++++ b/input/drivers/udev_input.c
+@@ -3650,6 +3650,15 @@ static bool udev_keyboard_pressed(udev_input_t *udev, unsigned key)
+    return (key) ? BIT_GET(udev->state, bit) : false;
+ }
+ 
++#ifdef PANDORYDX
++/* The keyboard-as-joystick driver (input/drivers_joypad/pandorydx_joypad.c) reads the key state from here. */
++static udev_input_t *pandorydx_udev = NULL;
++bool udev_input_pandorydx_key(unsigned key)
++{
++   return pandorydx_udev ? udev_keyboard_pressed(pandorydx_udev, key) : false;
++}
++#endif
++
+ static bool udev_mouse_button_pressed(
+       udev_input_t *udev, unsigned port, unsigned key)
+ {
+@@ -3932,6 +3941,9 @@ static void udev_input_free(void *data)
+ 
+    if (!data || !udev)
+       return;
++#ifdef PANDORYDX
++   pandorydx_udev = NULL;
++#endif
+ 
+ #ifdef __linux__
+    linux_terminal_restore_input();
+@@ -4077,6 +4089,9 @@ static void *udev_input_init(const char *joypad_driver)
+ 
+    if (!udev)
+       return NULL;
++#ifdef PANDORYDX
++   pandorydx_udev = udev;
++#endif
+ 
+    udev->udev = udev_new();
+    if (!udev->udev)
+diff --git a/input/drivers_joypad/pandorydx_joypad.c b/input/drivers_joypad/pandorydx_joypad.c
+new file mode 100644
+index 0000000..ef6b2f2
+--- /dev/null
++++ b/input/drivers_joypad/pandorydx_joypad.c
+@@ -0,0 +1,149 @@
++/* Pandory DX: the cabinet's buttons arrive as keyboard keys. This joypad driver ("pdxkbd") shows them to
++ * RetroArch as two joysticks (port 0 = player 1, port 1 = player 2), the way the OpenDingux (gcw0 / retrofw)
++ * ports do with sdl_dingux, so the menu, the hotkeys and the game controls all go through the joypad code.
++ *
++ * It adds no key layout of its own: for every RetroPad button it looks up the keyboard key that the loaded
++ * configuration (input_player1_* for pad 0, input_player2_* for pad 1) binds to that button and reports the
++ * button down while that key is down. So each joystick and its keyboard always agree, whatever layout the
++ * configuration has.
++ *
++ * The key state comes from the udev keyboard driver (input/drivers/udev_input.c, udev_input_pandorydx_key). */
++
++#include <string.h>
++
++#include <libretro.h>
++#include <retro_miscellaneous.h>
++
++#include "../input_driver.h"
++#include "../../configuration.h"
++#include "../../tasks/tasks_internal.h"
++#include "../../verbosity.h"
++
++#define PDXKBD_NAME "Pandory DX Keyboard"
++#define PDXKBD_NUM_BUTTONS 16 /* RETRO_DEVICE_ID_JOYPAD_B .. R3 */
++#define PDXKBD_NUM_PADS 2
++
++extern bool udev_input_pandorydx_key(unsigned retrok);
++
++static uint16_t pdxkbd_pad_state[PDXKBD_NUM_PADS];
++static bool pdxkbd_connected = false;
++
++static const char *pdxkbd_joypad_name(unsigned port)
++{
++   return (port < PDXKBD_NUM_PADS) ? PDXKBD_NAME : NULL;
++}
++
++static void *pdxkbd_joypad_init(void *data)
++{
++   unsigned p;
++   memset(pdxkbd_pad_state, 0, sizeof(pdxkbd_pad_state));
++   /* register both joysticks with the autoconfig task (profile: autoconfig/pdxkbd/Pandory DX Keyboard.cfg) */
++   for (p = 0; p < PDXKBD_NUM_PADS; p++)
++      input_autoconfigure_connect(PDXKBD_NAME, NULL, NULL, pandorydx_joypad.ident, p, 0, 0);
++   pdxkbd_connected = true;
++   RARCH_LOG("[pdxkbd] keyboard-as-joystick driver started (2 pads)\n");
++   return (void*)-1;
++}
++
++static bool pdxkbd_joypad_query_pad(unsigned port)
++{
++   return port < PDXKBD_NUM_PADS && pdxkbd_connected;
++}
++
++static void pdxkbd_joypad_destroy(void)
++{
++   unsigned p;
++   if (pdxkbd_connected)
++      for (p = 0; p < PDXKBD_NUM_PADS; p++)
++         input_autoconfigure_disconnect(p, pandorydx_joypad.ident);
++   pdxkbd_connected = false;
++   memset(pdxkbd_pad_state, 0, sizeof(pdxkbd_pad_state));
++}
++
++static int32_t pdxkbd_joypad_button(unsigned port, uint16_t joykey)
++{
++   if (port >= PDXKBD_NUM_PADS || joykey >= PDXKBD_NUM_BUTTONS)
++      return 0;
++   return (pdxkbd_pad_state[port] >> joykey) & 1;
++}
++
++static void pdxkbd_joypad_get_buttons(unsigned port, input_bits_t *state)
++{
++   if (port < PDXKBD_NUM_PADS)
++   {
++      BITS_COPY16_PTR(state, pdxkbd_pad_state[port]);
++   }
++   else
++   {
++      BIT256_CLEAR_ALL_PTR(state);
++   }
++}
++
++static int16_t pdxkbd_joypad_axis(unsigned port, uint32_t joyaxis)
++{
++   return 0;
++}
++
++static int16_t pdxkbd_joypad_state(
++      rarch_joypad_info_t *joypad_info,
++      const struct retro_keybind *binds,
++      unsigned port)
++{
++   unsigned i;
++   int16_t ret = 0;
++   unsigned pad = joypad_info->joy_idx;
++
++   if (pad >= PDXKBD_NUM_PADS)
++      return 0;
++
++   for (i = 0; i < RARCH_FIRST_CUSTOM_BIND; i++)
++   {
++      /* Auto-binds are per joypad, not per user. */
++      const uint64_t joykey = (binds[i].joykey != NO_BTN)
++         ? binds[i].joykey : joypad_info->auto_binds[i].joykey;
++
++      if ((uint16_t)joykey != NO_BTN
++            && (uint16_t)joykey < PDXKBD_NUM_BUTTONS
++            && (pdxkbd_pad_state[pad] & (1 << (uint16_t)joykey)))
++         ret |= (1 << i);
++   }
++   return ret;
++}
++
++static void pdxkbd_joypad_poll(void)
++{
++   unsigned p, id;
++
++   if (!pdxkbd_connected)
++      return;
++
++   for (p = 0; p < PDXKBD_NUM_PADS; p++)
++   {
++      uint16_t state = 0;
++      for (id = 0; id < PDXKBD_NUM_BUTTONS; id++)
++      {
++         /* the keyboard key the configuration gives this RetroPad button for this player */
++         unsigned key = input_config_binds[p][id].key;
++         if (key != RETROK_UNKNOWN && udev_input_pandorydx_key(key))
++            state |= (uint16_t)(1u << id);
++      }
++      pdxkbd_pad_state[p] = state;
++   }
++}
++
++input_device_driver_t pandorydx_joypad = {
++   pdxkbd_joypad_init,
++   pdxkbd_joypad_query_pad,
++   pdxkbd_joypad_destroy,
++   pdxkbd_joypad_button,
++   pdxkbd_joypad_state,
++   pdxkbd_joypad_get_buttons,
++   pdxkbd_joypad_axis,
++   pdxkbd_joypad_poll,
++   NULL, /* set_rumble */
++   NULL, /* set_rumble_gain */
++   NULL, /* set_sensor_state */
++   NULL, /* get_sensor_input */
++   pdxkbd_joypad_name,
++   "pdxkbd",
++};
+diff --git a/input/input_driver.c b/input/input_driver.c
+index beba85e..08a9b61 100644
+--- a/input/input_driver.c
++++ b/input/input_driver.c
+@@ -259,6 +259,9 @@ input_device_driver_t *joypad_drivers[] = {
+ #ifdef HAVE_UDEV
+    &udev_joypad,
+ #endif
++#ifdef PANDORYDX
++   &pandorydx_joypad,
++#endif
+ #if defined(__linux) && !defined(ANDROID)
+    &linuxraw_joypad,
+ #endif
+diff --git a/input/input_driver.h b/input/input_driver.h
+index 3b54a0f..1c3ae6c 100644
+--- a/input/input_driver.h
++++ b/input/input_driver.h
+@@ -1206,6 +1206,9 @@ extern input_driver_t input_test;
+ 
+ extern input_device_driver_t dinput_joypad;
+ extern input_device_driver_t linuxraw_joypad;
++#ifdef PANDORYDX
++extern input_device_driver_t pandorydx_joypad;
++#endif
+ extern input_device_driver_t parport_joypad;
+ extern input_device_driver_t udev_joypad;
+ extern input_device_driver_t xinput_joypad;
