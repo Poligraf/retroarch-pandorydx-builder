@@ -35,6 +35,7 @@ Extract the zip onto the root of the card (`pandory/retroarch/` and `roms_pandor
   launcher, README and the zip, then `audit_pkg.sh`.
 - `redirect.sh` (also shipped as `redirect_off.sh`): session-only bind mount that makes games started by the stock menu run
   this RetroArch. It changes no file on the box; a power cycle undoes it.
+  Core choice: `core_map.txt`, same-name core, then automatic by file extension from the cores' `.info` (order: `core_priority.txt`), then the stock core. `layouts/<core>.cfg` is appended for the core that runs.
 
 ## Tests (on a PC)
 

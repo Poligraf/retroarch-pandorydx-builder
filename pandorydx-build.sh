@@ -316,6 +316,10 @@ package() {
 	write_layout > "$GDIR/retroarch.layout.cfg"
 	mkdir -p "$GDIR/userdata/retroarch/config/Snes9x"
 	write_snes_core_cfg > "$GDIR/userdata/retroarch/config/Snes9x/Snes9x.cfg"
+	mkdir -p "$GDIR/layouts"
+	write_snes_core_cfg > "$GDIR/layouts/snes9x.cfg"
+	write_core_map > "$GDIR/core_map.txt"
+	grep -v '^[[:space:]]*#' "$HERE/cores.txt" | cut -d'|' -f1 | sed 's/[[:space:]]//g' | grep -v '^$' > "$GDIR/core_priority.txt"
 	write_joypad_profile > "$GDIR/userdata/retroarch/autoconfig/pdxkbd/Pandory DX Keyboard.cfg"
 	write_launcher > "$S/roms_pandory/scripts/$GAME.sh"
 	[ -f "$HERE/redirect.sh" ] && cp "$HERE/redirect.sh" "$S/roms_pandory/scripts/redirect.sh"
@@ -475,6 +479,18 @@ input_player2_r = "p"
 EOF
 }
 
+write_core_map() {
+cat <<'EOF'
+# Used by redirect.sh (games started from the stock menu). Lines:  stock_core = our_core   (names without _libretro.so)
+# Example (run our snes9x whenever the stock menu asks for snes9x2002):
+#   snes9x2002 = snes9x
+# A core of ours that the stock menu has never heard of is picked by itself from the game's file extension (the cores'
+# .info files), in the order of core_priority.txt (first = preferred). Zip/7z games keep the core the menu asked for.
+# Put  auto = off  on its own line to turn that off.
+# Key layouts: layouts/<core>.cfg is applied when that core runs (layouts/snes9x.cfg = the ISSD layout).
+EOF
+}
+
 write_launcher() {
 cat <<'EOF'
 #!/bin/sh
@@ -573,6 +589,11 @@ RetroArch runs with this RetroArch instead (your stock settings plus retroarch.o
 Running "redirect" twice is harmless (it only switches on). Run "redirect_off" to switch it off; a power cycle also switches it off. It changes no file on the box: it only
 bind-mounts a small wrapper over /usr/bin/retroarch in memory. If this RetroArch cannot start a game, the wrapper starts
 the stock one instead. Log: redirect.log (and redirect-ra.log) in this folder.
+Which core runs with the redirect on: (1) core_map.txt ("stock_core = our_core"), (2) our core with the same name as the one
+the stock menu asked for, (3) a core of ours picked from the game's file extension (the cores' .info files, in the order of
+core_priority.txt), so a core you add is used without editing anything; zip/7z games keep the menu's core, and "auto = off"
+in core_map.txt turns step 3 off, (4) the stock core. layouts/<core>.cfg is applied when that core runs
+(layouts/snes9x.cfg = the SNES layout C confirm/A, A Y, B B, D X, E L, F R).
 
 Volume: RetroArch's volume is whatever the box's settings say (audio_volume in retroarch.cfg); the launcher logs the mixer level.
 

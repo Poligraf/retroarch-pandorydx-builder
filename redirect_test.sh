@@ -71,4 +71,34 @@ python3 -c "open('$W/tmp/retro_tmp','wb').write(b'\0'*284+b'/elsewhere/real.sfc'
 rm -f new.args stock.args; sh $W/wrapper.sh -L $W/tmp/othercore.so $HH; grep -q "tmp/roms/real.sfc" new.args && ok "found by name under /tmp/roms" || bad "by name under /tmp/roms"
 # mutant: a wrapper that ignores the record must fail the game test
 rm -f tmp/pandory_rom; sh $R on >/dev/null; cp stockbin stockcopy; sed 's/skip=284/skip=0/' wrapper.sh > wm.sh; rm -f new.args stock.args; sh wm.sh -L $W/tmp/othercore.so $HH; grep -q "$W/tmp/game.zip" new.args && bad "MUTANT SURVIVED" || ok "mutant (wrong offset) caught"
+# ---- core map and per-core layouts
+python3 -c "open('$W/tmp/retro_tmp','wb').write(b'\0'*284+b'$W/tmp/game.zip'+b'\0'*100)"; rm -f tmp/pandory_rom
+CD=$GD/userdata/retroarch/cores; : > $CD/snes9x_libretro.so
+printf '# comment\nsnes9x2002 = snes9x   # trailing\nfceumm=nestopia_libretro.so\n' > $GD/core_map.txt
+rm -f new.args; sh $W/wrapper.sh -L /usr/lib/libretro/snes9x2002_libretro.so $HH; grep -q -- "-L $CD/snes9x_libretro.so " new.args && ok "core_map: snes9x2002 -> our snes9x" || bad "core_map mapping"
+# the map wins over a same-name core of ours
+: > $CD/snes9x2002_libretro.so; rm -f new.args; sh $W/wrapper.sh -L /usr/lib/libretro/snes9x2002_libretro.so $HH; grep -q -- "-L $CD/snes9x_libretro.so " new.args && ok "core_map beats same-name core" || bad "map vs same name"
+rm -f $CD/snes9x2002_libretro.so
+# mapped core missing (nestopia not built): ignored, falls back to the menu's core path (made to exist)
+: > tmp/fceumm_libretro.so; rm -f new.args; sh $W/wrapper.sh -L $W/tmp/fceumm_libretro.so $HH; grep -q -- "-L $W/tmp/fceumm_libretro.so " new.args && ok "missing mapped core ignored" || bad "missing mapped core"
+# unmapped core: unchanged behaviour
+rm -f new.args; sh $W/wrapper.sh -L /usr/lib/libretro/snes9x_libretro.so $HH; grep -q -- "-L $CD/snes9x_libretro.so " new.args && ok "unmapped core unchanged" || bad "unmapped"
+# layouts
+mkdir -p $GD/layouts; echo 'input_player1_a = "c"' > $GD/layouts/snes9x.cfg
+rm -f new.args; sh $W/wrapper.sh -c /tmp/c.cfg -L /usr/lib/libretro/snes9x2002_libretro.so $HH; grep -q -- "--appendconfig $GD/retroarch.overrides.cfg|$GD/layouts/snes9x.cfg -L" new.args && ok "layout of the RUNNING core appended" || { bad "layout"; cat new.args; }
+rm -f new.args; sh $W/wrapper.sh -L $W/tmp/fceumm_libretro.so $HH; grep -q "layouts" new.args && bad "layout leaked to another core" || ok "no layout for other cores"
+# mutants: map ignored; layout ignored
+sed 's/core_map.txt/core_map.none/' wrapper.sh > wm1.sh; rm -f new.args; sh wm1.sh -L /usr/lib/libretro/snes9x2002_libretro.so $HH 2>/dev/null; [ -f new.args ] && grep -q -- "-L $CD/snes9x_libretro.so " new.args && bad "MUTANT map survived" || ok "mutant (map ignored) caught"
+sed 's|/layouts/|/layoutz/|' wrapper.sh > wm2.sh; rm -f new.args; sh wm2.sh -L /usr/lib/libretro/snes9x2002_libretro.so $HH; grep -q "layouts" new.args && bad "MUTANT layout survived" || ok "mutant (layout ignored) caught"
+# ---- auto core by extension (a core the stock menu never asks for)
+rm -f $GD/core_map.txt $CD/*.so; : > $CD/nestopia_libretro.so; : > $CD/fceumm_libretro.so; : > tmp/stockcore_libretro.so
+printf 'supported_extensions = "nes|fds|UNF"\n' > $CD/nestopia_libretro.info; cp $CD/nestopia_libretro.info $CD/fceumm_libretro.info
+: > tmp/roms/game.nes; python3 -c "open('$W/tmp/retro_tmp','wb').write(b'\0'*284+b'$W/tmp/roms/game.nes'+b'\0'*100)"
+rm -f new.args; sh $W/wrapper.sh -L $W/tmp/stockcore_libretro.so $HH; grep -q -- "-L $CD/fceumm_libretro.so " new.args && ok "auto core by extension (alphabetical)" || { bad "auto core"; cat new.args; }
+printf 'nestopia\nfceumm\n' > $GD/core_priority.txt; rm -f new.args; sh $W/wrapper.sh -L $W/tmp/stockcore_libretro.so $HH; grep -q -- "-L $CD/nestopia_libretro.so " new.args && ok "core_priority.txt order wins" || bad "priority"
+printf 'auto = off\n' > $GD/core_map.txt; rm -f new.args; sh $W/wrapper.sh -L $W/tmp/stockcore_libretro.so $HH; grep -q -- "-L $W/tmp/stockcore_libretro.so " new.args && ok "auto = off keeps the menu's core" || bad "auto off"
+rm -f $GD/core_map.txt; : > tmp/roms/game.zip; python3 -c "open('$W/tmp/retro_tmp','wb').write(b'\0'*284+b'$W/tmp/roms/game.zip'+b'\0'*100)"
+rm -f new.args; sh $W/wrapper.sh -L $W/tmp/stockcore_libretro.so $HH; grep -q -- "-L $W/tmp/stockcore_libretro.so " new.args && ok "zip keeps the menu's core" || bad "zip auto"
+python3 -c "open('$W/tmp/retro_tmp','wb').write(b'\0'*284+b'$W/tmp/roms/game.nes'+b'\0'*100)"
+sed 's/supported_extensions/supported_extensionz/' wrapper.sh > wm3.sh; rm -f new.args; sh wm3.sh -L $W/tmp/stockcore_libretro.so $HH; grep -q "nestopia\|fceumm" new.args && bad "MUTANT auto survived" || ok "mutant (auto broken) caught"
 [ $fail = 0 ] && echo ALL-PASS || echo SOME-FAILED

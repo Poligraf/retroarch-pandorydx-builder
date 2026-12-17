@@ -84,18 +84,48 @@ if [ -z "$GAME" ]; then
 fi
 [ -x "$NEW" ] || fallback "new retroarch missing: $NEW" "$@"
 
-# the core: ours with the same file name, else the one the menu asked for
-USE_CORE=""
-B="$(basename "$CORE")"
-if [ -n "$B" ] && [ -f "$GAME_DIR/userdata/retroarch/cores/$B" ]; then USE_CORE="$GAME_DIR/userdata/retroarch/cores/$B"
-elif [ -n "$CORE" ] && [ -f "$CORE" ]; then USE_CORE="$CORE"; fi
+# the core. Order: (1) core_map.txt in our folder ("stock_core = our_core", names without _libretro.so, # comments),
+# (2) our core with the same file name as the one the menu asked for, (3) the core the menu asked for.
+USE_CORE=""; USE_BASE=""
+B="$(basename "$CORE")"; BASE="${B%_libretro.so}"
+CORES="$GAME_DIR/userdata/retroarch/cores"
+if [ -n "$BASE" ] && [ -f "$GAME_DIR/core_map.txt" ]; then
+    MAPPED="$(sed -e 's/#.*//' "$GAME_DIR/core_map.txt" | awk -F= -v k="$BASE" '
+        { a=$1; b=$2; gsub(/[ \t\r]/,"",a); gsub(/[ \t\r]/,"",b); sub(/_libretro\.so$/,"",a); sub(/_libretro\.so$/,"",b)
+          if (a==k && b!="") { print b; exit } }')"
+    if [ -n "$MAPPED" ]; then
+        if [ -f "$CORES/${MAPPED}_libretro.so" ]; then USE_CORE="$CORES/${MAPPED}_libretro.so"; USE_BASE="$MAPPED"; say "core_map.txt: $BASE -> $MAPPED"
+        else say "core_map.txt: $BASE -> $MAPPED, but $CORES/${MAPPED}_libretro.so is missing; ignoring the map entry"; fi
+    fi
+fi
+if [ -z "$USE_CORE" ] && [ -n "$B" ] && [ -f "$CORES/$B" ]; then USE_CORE="$CORES/$B"; USE_BASE="$BASE"; fi
+# (3) a core we added that the stock menu has never heard of: pick one of ours by the game's file extension, from the cores'
+# .info files (supported_extensions), in the order of core_priority.txt (then alphabetical). Archives (zip, 7z) say nothing
+# about the system, so they keep the menu's core. "auto = off" in core_map.txt turns this off.
+if [ -z "$USE_CORE" ] && ! grep -qiE '^[[:space:]]*auto[[:space:]]*=[[:space:]]*off' "$GAME_DIR/core_map.txt" 2>/dev/null; then
+    EXT="$(basename "$GAME" | sed -n 's/.*\.\([^.]*\)$/\1/p' | tr 'A-Z' 'a-z')"
+    case "$EXT" in ""|zip|7z|rar) ;; *)
+        ORDER="$( { sed -e 's/#.*//' -e 's/[[:space:]]//g' "$GAME_DIR/core_priority.txt" 2>/dev/null; ls "$CORES" 2>/dev/null | sed -n 's/_libretro\.so$//p'; } | awk 'NF && !seen[$0]++')"
+        for C in $ORDER; do
+            [ -f "$CORES/${C}_libretro.so" ] && [ -f "$CORES/${C}_libretro.info" ] || continue
+            if sed -n 's/^supported_extensions[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "$CORES/${C}_libretro.info" | tr 'A-Z' 'a-z' | tr '|' '\n' | grep -qx "$EXT"; then
+                USE_CORE="$CORES/${C}_libretro.so"; USE_BASE="$C"; say "auto core: .$EXT -> $C (the menu asked for $BASE)"; break
+            fi
+        done ;;
+    esac
+fi
+if [ -z "$USE_CORE" ] && [ -n "$CORE" ] && [ -f "$CORE" ]; then USE_CORE="$CORE"; USE_BASE="$BASE"; fi
 [ -n "$USE_CORE" ] || fallback "no core for '$CORE'" "$@"
+
+# a per-core key layout (layouts/<core>.cfg, named after the core that RUNS) is applied after the overrides
+APPEND="$GAME_DIR/retroarch.overrides.cfg"
+if [ -f "$GAME_DIR/layouts/$USE_BASE.cfg" ]; then APPEND="$APPEND|$GAME_DIR/layouts/$USE_BASE.cfg"; say "layout: layouts/$USE_BASE.cfg"; fi
 
 say "game=$GAME core=$USE_CORE (asked for: $CORE) config=$CFG"
 set -- "$@"   # the original arguments stay in "$@" for the fallback
 T0=$(date +%s)
 HOME="$GAME_DIR" "$NEW" ${FS:+--fullscreen} ${VERB:+--verbose} \
-    ${CFG:+-c "$CFG"} --appendconfig "$GAME_DIR/retroarch.overrides.cfg" \
+    ${CFG:+-c "$CFG"} --appendconfig "$APPEND" \
     -L "$USE_CORE" "$GAME" >> "$GAME_DIR/redirect-ra.log" 2>&1
 RC=$?
 T1=$(date +%s)
