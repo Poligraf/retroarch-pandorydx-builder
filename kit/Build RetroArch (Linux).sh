@@ -90,21 +90,24 @@ if [ "$WHAT" != ra ] && [ -z "$CORES" ]; then
         echo
         for k in $(seq 1 "$n"); do
             [ -n "${HEAD[$k]}" ] && printf '\n  -- %s --\n' "${HEAD[$k]}"
-            mark="[ ]"; [ "${SEL[$k]}" = 1 ] && mark="[x]"
+            mark=" "; [ "${SEL[$k]}" = 1 ] && mark="*"
             printf '  %s %2d) %-20s %s\n' "$mark" "$k" "${NAMES[$k]}" "${SYS[$k]}"
         done
         echo
         c=0; for k in $(seq 1 "$n"); do [ "${SEL[$k]}" = 1 ] && c=$((c+1)); done
-        echo "  $c core(s) selected."
+        echo "  ($c core(s) marked with *)"
     }
     echo "Which cores? (the list is in builder/cores.txt; add a line there to offer another core)"
     while true; do
         show_cores
-        echo "Type a number to switch that core on or off (several: 3 7 12), a core name from libretro-super to add it,"
-        echo "  a = all, n = none, d = the usual ones again, or just press Enter to start building."
-        read -r -p "> " c
-        [ -z "$c" ] && break
+        echo "Type a number and press Enter: that core gets a *  (type it again to take the * off)."
+        echo "  Also: several numbers (3 7 12), a libretro core name to add one that is not listed,"
+        echo "  a = all, n = none, d = the usual ones again,  F = finish and start building,  Q = quit."
+        read -r -p "> " c || { echo; echo "No more input: nothing built."; exit 1; }
+        case "$c" in [Qq]) echo "Nothing built."; exit 0 ;; '') continue ;; esac
+        FIN=0
         for w in $c; do
+            case "$w" in [Ff]) FIN=1; continue ;; esac
             if [[ "$w" =~ ^[0-9]+$ ]] && [ "$w" -ge 1 ] && [ "$w" -le "$n" ]; then
                 if [ "${SEL[$w]}" = 1 ]; then SEL[$w]=0; else SEL[$w]=1; fi
             elif [ "$w" = a ]; then for k in $(seq 1 "$n"); do SEL[$k]=1; done
@@ -119,6 +122,7 @@ if [ "$WHAT" != ra ] && [ -z "$CORES" ]; then
                 fi
             fi
         done
+        [ "$FIN" = 1 ] && break
     done
     CORES=""; for k in $(seq 1 "$n"); do [ "${SEL[$k]}" = 1 ] && CORES="$CORES ${NAMES[$k]}"; done
     CORES="$CORES$EXTRA"
