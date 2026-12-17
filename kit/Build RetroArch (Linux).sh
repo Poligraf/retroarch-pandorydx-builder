@@ -26,15 +26,15 @@ if [ "$(uname -m)" != "x86_64" ]; then echo "This builder runs on a 64-bit PC (x
 
 # 2. the tools it uses from the system (installed with your permission)
 missing=()
-for c in git make gcc g++ zip unzip python3 perl; do command -v "$c" > /dev/null 2>&1 || missing+=("$c"); done
+for c in git make gcc g++ cmake zip unzip python3 perl; do command -v "$c" > /dev/null 2>&1 || missing+=("$c"); done
 if [ ${#missing[@]} -gt 0 ]; then
-    if command -v apt-get > /dev/null 2>&1; then INSTALL="sudo apt-get update && sudo apt-get install -y build-essential git zip unzip python3 perl"
-    elif command -v pacman > /dev/null 2>&1; then INSTALL="sudo pacman -S --needed --noconfirm base-devel git zip unzip python perl"
-    elif command -v dnf > /dev/null 2>&1; then INSTALL="sudo dnf install -y gcc gcc-c++ make git zip unzip python3 perl"
-    elif command -v zypper > /dev/null 2>&1; then INSTALL="sudo zypper install -y gcc gcc-c++ make git zip unzip python3 perl"
+    if command -v apt-get > /dev/null 2>&1; then INSTALL="sudo apt-get update && sudo apt-get install -y build-essential git cmake zip unzip python3 perl"
+    elif command -v pacman > /dev/null 2>&1; then INSTALL="sudo pacman -S --needed --noconfirm base-devel git cmake zip unzip python perl"
+    elif command -v dnf > /dev/null 2>&1; then INSTALL="sudo dnf install -y gcc gcc-c++ make git cmake zip unzip python3 perl"
+    elif command -v zypper > /dev/null 2>&1; then INSTALL="sudo zypper install -y gcc gcc-c++ make git cmake zip unzip python3 perl"
     else INSTALL=""; fi
     echo "Some tools the builder needs are not installed: ${missing[*]}"
-    if [ -z "$INSTALL" ]; then echo "Please install them (git, make, gcc, g++, zip, unzip, python3, perl) and run this again."; exit 1; fi
+    if [ -z "$INSTALL" ]; then echo "Please install them (git, make, gcc, g++, cmake, zip, unzip, python3, perl) and run this again."; exit 1; fi
     echo "They can be installed with:"
     echo "  $INSTALL"
     if [ "$YES" = 1 ]; then answer=y; else read -r -p "Install them now? (your password may be asked) [Y/n] " answer; fi
@@ -153,6 +153,7 @@ echo "Building ($WHAT)... the first start downloads the sources; RetroArch alone
 if [ "$WHAT" = cores ]; then ARGS+=(--no-package); fi
 bash "$KIT/builder/pandorydx-build.sh" "${ARGS[@]}" 2>&1 | tee "$KIT/output/logs/build.log"
 STATUS=${PIPESTATUS[0]}
+[ -d "$OUT/logs" ] && cp "$OUT"/logs/*.log "$KIT/output/logs/" 2>/dev/null
 
 # 5. the result
 if [ "$WHAT" = cores ]; then

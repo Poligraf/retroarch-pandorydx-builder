@@ -265,7 +265,14 @@ build_cores() {
 			[ -d "$SUP/libretro-$c/.git" ] && echo "$c $(git -C "$SUP/libretro-$c" rev-parse HEAD 2>/dev/null)" > "$OUT/lock.d/core-$c"
 			ok=$((ok+1))
 		else
-			note "$c: BUILD FAILED, last log line: $(tail -1 "$clog")  (log: $clog)"
+			# the first real error of the log (not its last line, which is only the packaging step), and a copy of the log that
+			# survives the clean-up
+			why="$(grep -m1 -E 'CMake Error|fatal error|error:|undefined reference|No such file or directory|Could not find|\*\*\* ' "$clog" 2>/dev/null | cut -c1-200)"
+			mkdir -p "$OUT/logs" && cp "$clog" "$OUT/logs/core-$c.log" 2>/dev/null
+			note "$c: BUILD FAILED: ${why:-no error line found, see the log}  (log: logs/core-$c.log)"
+			if grep -q 'liblcf\|Could not find a package configuration' "$clog" 2>/dev/null; then
+				note "$c: needs another library (not in the kit's toolchain), so it cannot be built here"
+			fi
 			bad=$((bad+1))
 		fi
 	done
