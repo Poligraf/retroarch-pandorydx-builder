@@ -147,6 +147,7 @@ if [ -f "$GAME_DIR/layouts/$USE_BASE.cfg" ]; then APPEND="$APPEND|$GAME_DIR/layo
 say "game=$GAME core=$USE_CORE (asked for: $CORE) config=$CFG"
 set -- "$@"   # the original arguments stay in "$@" for the fallback
 T0=$(date +%s)
+[ -e "$GAME_DIR/debug" ] && VERB=1   # an empty file named debug in the RetroArch folder: verbose log in redirect-ra.log
 HOME="$GAME_DIR" "$NEW" ${FS:+--fullscreen} ${VERB:+--verbose} \
     ${CFG:+-c "$CFG"} --appendconfig "$APPEND" \
     -L "$USE_CORE" "$GAME" >> "$GAME_DIR/redirect-ra.log" 2>&1
