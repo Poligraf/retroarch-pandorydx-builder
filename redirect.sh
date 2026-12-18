@@ -126,6 +126,10 @@ if [ -z "$USE_CORE" ] && [ -n "$CORE" ] && [ -f "$CORE" ]; then USE_CORE="$CORE"
 # The config: copy THIS box's own settings (the file the stock menu handed to RetroArch with -c) to retroarch.cfg in our folder the
 # first time, then use that copy. The boxes differ, so nothing is shipped: keys, video and sound come from the box itself.
 OURCFG="$GAME_DIR/retroarch.cfg"
+# the folders RetroArch writes into (the launcher makes them too; a freshly extracted folder has none of them)
+( cd "$GAME_DIR" && mkdir -p userdata/retroarch/autoconfig userdata/retroarch/overlay userdata/retroarch/playlists/builtin \
+    userdata/retroarch/thumbnails userdata/retroarch/screenshots data/retroarch/saves data/retroarch/states \
+    data/retroarch/logs data/retroarch/config tmp/remappings ) || say "could not make the folders in $GAME_DIR"
 if [ -f "$OURCFG" ] && grep -q '^input_joypad_driver = "pdxkbd"' "$OURCFG"; then
     mv "$OURCFG" "$OURCFG.old-pdxkbd"; say "config: the old retroarch.cfg forced the pdxkbd driver, kept as retroarch.cfg.old-pdxkbd"
 fi
