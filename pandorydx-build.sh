@@ -387,7 +387,7 @@ package() {
 	ls "$OUT"/cores/*_libretro.so >/dev/null 2>&1 || note "package: warning, no cores in $OUT/cores"
 	local RA_SRC="$WORK/retroarch" S="$WORK/stage/$GAME" GD GDIR="$WORK/stage/$GAME/pandory/$GAME"
 	rm -rf "$WORK/stage"
-	mkdir -p "$GDIR/userdata/retroarch/cores" "$GDIR/userdata/retroarch/autoconfig/pdxkbd" "$GDIR/licenses" "$S/roms_pandory/scripts"
+	mkdir -p "$GDIR/userdata/retroarch/cores" "$GDIR/licenses" "$S/roms_pandory/scripts"
 	cp "$OUT/retroarch" "$GDIR/retroarch"
 	cp "$OUT"/cores/* "$GDIR/userdata/retroarch/cores/" 2>/dev/null
 	# a build-machine path in a shipped binary is a packaging error: say so
@@ -406,14 +406,12 @@ package() {
 
 	# the default config (copied to retroarch.cfg on first start), the launcher, the README
 	write_overrides > "$GDIR/retroarch.overrides.cfg"
-	write_layout > "$GDIR/retroarch.layout.cfg"
 	mkdir -p "$GDIR/userdata/retroarch/config/Snes9x"
 	write_snes_core_cfg > "$GDIR/userdata/retroarch/config/Snes9x/Snes9x.cfg"
 	mkdir -p "$GDIR/layouts"
 	write_snes_core_cfg > "$GDIR/layouts/snes9x.cfg"
 	write_core_map > "$GDIR/core_map.txt"
 	grep -v '^[[:space:]]*#' "$HERE/cores.txt" | cut -d'|' -f1 | sed 's/[[:space:]]//g' | grep -v '^$' > "$GDIR/core_priority.txt"
-	write_joypad_profile > "$GDIR/userdata/retroarch/autoconfig/pdxkbd/Pandory DX Keyboard.cfg"
 	write_launcher > "$S/roms_pandory/scripts/$GAME.sh"
 	[ -f "$HERE/redirect.sh" ] && cp "$HERE/redirect.sh" "$S/roms_pandory/scripts/redirect.sh"
 	[ -f "$HERE/redirect.sh" ] && cp "$HERE/redirect.sh" "$S/roms_pandory/scripts/redirect_off.sh"
@@ -434,8 +432,9 @@ package() {
 
 write_overrides() {
 cat <<'EOF'
-# Applied on top of the box's own RetroArch settings on every start (--appendconfig). Only what was asked for;
-# everything else (keys, video, sound device, folders) stays as the box has it. Edit retroarch.cfg for the rest.
+# Applied on top of retroarch.cfg at every start (--appendconfig). Nothing in this file is copied from one box: keys, video,
+# sound card and folders all come from retroarch.cfg, which is copied from THIS box's own stock RetroArch settings on the
+# first start (the boxes differ), so what works in the stock RetroArch works here. Only what was asked for is added.
 # ~ is the game folder (the launcher sets HOME to it).
 # Our cores and their .info files:
 libretro_directory = "~/userdata/retroarch/cores"
@@ -452,32 +451,18 @@ rewind_buffer_size_step = "1"
 # Hardcore mode is off, because it forbids rewind and save states.
 cheevos_enable = "true"
 cheevos_hardcore_mode_enable = "false"
-# No key layout here on purpose: when the stock menu starts a game (redirect) its own per-system layout stays
-# (SNES, Neo Geo, ... as in pandory.xml / keymaps/), and the keyboard-as-joystick follows it. The layout for starting
-# RetroArch on its own is in retroarch.layout.cfg.
-# Hotkeys: hold 1 and press A quicksave, B quickload, C rewind (hold), D toggle cheats, E previous slot, F next slot.
+# Hotkeys, on the keyboard like the rest of the box's input (the box's own keys and drivers are not touched):
+# hold 1 (Start) and press 2 = RetroArch menu, A quicksave, B quickload, C rewind (hold), D toggle cheats, E/F save slot -/+.
+# Quit RetroArch from its menu (Quit). Escape is off.
 input_enable_hotkey = "num1"
+input_menu_toggle = "num2"
 input_save_state = "a"
 input_load_state = "b"
 input_rewind = "c"
 input_cheat_toggle = "d"
 input_state_slot_decrease = "e"
 input_state_slot_increase = "f"
-# Hold 1 and press 2 opens/closes the RetroArch menu. Hold 1 and press Down quits RetroArch.
-# The quit is bound to the joystick button (RetroPad Down) and the hotkey modifier is Start on the joystick too, so
-# that Down alone does nothing. It must NOT be a keyboard key: the menu reads the keyboard quit key without the
-# modifier (a plain Down, Down quit the game). One press is enough (a deliberate chord).
-input_menu_toggle = "num2"
-# Hold Start (1) for 2 seconds also opens the menu: RetroArch's own gamepad combo (RetroFW uses one too; the cabinet has
-# no Select, so not Start+Select). RetroArch allows the combo button to be the hotkey modifier as well.
-# The stock menu's config has a combo for Down+Y+L+R and an odd menu button ("o"): both replaced here.
-input_menu_toggle_gamepad_combo = "7"
-input_menu_toggle_btn = "nul"
-input_quit_gamepad_combo = "0"
 input_exit_emulator = "nul"
-input_enable_hotkey_btn = "3"
-input_exit_emulator_btn = "5"
-quit_press_twice = "false"
 # No on-screen FPS or statistics (the stock menu's config switched them on).
 fps_show = "false"
 statistics_show = "false"
@@ -486,110 +471,8 @@ memory_show = "false"
 # Keys that turn the displays on or switch fullscreen in the menu (read there even without the hotkey key): off.
 input_fps_toggle = "nul"
 input_toggle_fullscreen = "nul"
-# The cabinet's keys are shown to RetroArch as two joysticks (driver "pdxkbd", built in; it reads the keys the
-# configuration binds to the RetroPad buttons). The menu follows that joystick like the game does.
-input_joypad_driver = "pdxkbd"
-joypad_autoconfig_dir = "~/userdata/retroarch/autoconfig"
-menu_unified_controls = "true"
-# The joystick numbers of the keyboard-as-joystick driver are the RetroPad ids. The stock menu's per-game config (redirect)
-# carries the joystick numbers of a real USB pad (A=3, X=2, Select=8, Start=9, ...), which win over the driver's own profile:
-# button 4 (RetroPad A) then came out as Select (the coin) and Start as A. Both players are set here so every start agrees.
-input_player1_b_btn = "0"
-input_player1_y_btn = "1"
-input_player1_select_btn = "2"
-input_player1_start_btn = "3"
-input_player1_up_btn = "4"
-input_player1_down_btn = "5"
-input_player1_left_btn = "6"
-input_player1_right_btn = "7"
-input_player1_a_btn = "8"
-input_player1_x_btn = "9"
-input_player1_l_btn = "10"
-input_player1_r_btn = "11"
-input_player1_l2_btn = "12"
-input_player1_r2_btn = "13"
-input_player1_l3_btn = "14"
-input_player1_r3_btn = "15"
-input_player2_b_btn = "0"
-input_player2_y_btn = "1"
-input_player2_select_btn = "2"
-input_player2_start_btn = "3"
-input_player2_up_btn = "4"
-input_player2_down_btn = "5"
-input_player2_left_btn = "6"
-input_player2_right_btn = "7"
-input_player2_a_btn = "8"
-input_player2_x_btn = "9"
-input_player2_l_btn = "10"
-input_player2_r_btn = "11"
-input_player2_l2_btn = "12"
-input_player2_r2_btn = "13"
-input_player2_l3_btn = "14"
-input_player2_r3_btn = "15"
 # RetroArch's own volume, as in the user's earlier build (the box's config has 0 dB, which was too loud). Raise or lower it in the menu.
 audio_volume = "-22.000000"
-# Sound as in the user's earlier RetroArch build, which had no static: ALSA with its own thread on the card hw:0,0.
-# (The box's own config says tinyalsa, which this build does not contain.)
-audio_driver = "alsathread"
-audio_device = "hw:0,0"
-EOF
-}
-
-write_joypad_profile() {
-cat <<'EOF'
-# Autoconfig profile for the built-in keyboard-as-joystick driver (pdxkbd). The button numbers are the RetroPad
-# button ids, so "which key is which button" stays in the configuration (input_player1_*), not here.
-input_driver = "pdxkbd"
-input_device = "Pandory DX Keyboard"
-input_b_btn = "0"
-input_y_btn = "1"
-input_select_btn = "2"
-input_start_btn = "3"
-input_up_btn = "4"
-input_down_btn = "5"
-input_left_btn = "6"
-input_right_btn = "7"
-input_a_btn = "8"
-input_x_btn = "9"
-input_l_btn = "10"
-input_r_btn = "11"
-input_l2_btn = "12"
-input_r2_btn = "13"
-input_l3_btn = "14"
-input_r3_btn = "15"
-EOF
-}
-
-write_layout() {
-cat <<'EOF'
-# Used only when RetroArch is started by its own launcher (retroarch.sh), where no stock menu has written a layout.
-# The cabinet's button layout from the box's stock RetroArch config: RetroPad A=D B=A X=C Y=B L=E R=F, Start=1, Select=5.
-# Per-core layouts (userdata/retroarch/config/<core>/) are looked up in the folder below.
-rgui_config_directory = "~/userdata/retroarch/config"
-input_player1_a = "d"
-input_player1_b = "a"
-input_player1_x = "c"
-input_player1_y = "b"
-input_player1_l = "e"
-input_player1_r = "f"
-input_player1_start = "num1"
-input_player1_select = "num5"
-input_player1_up = "up"
-input_player1_down = "down"
-input_player1_left = "left"
-input_player1_right = "right"
-input_player2_a = "n"
-input_player2_b = "k"
-input_player2_x = "m"
-input_player2_y = "l"
-input_player2_l = "o"
-input_player2_r = "p"
-input_player2_start = "num2"
-input_player2_select = "num6"
-input_player2_up = "pageup"
-input_player2_down = "pagedown"
-input_player2_left = "home"
-input_player2_right = "end"
 EOF
 }
 
@@ -661,15 +544,22 @@ echo "volume: mixer at $(amixer cget name='Master Playback Volume' 2>/dev/null |
 mkdir -p userdata/retroarch/autoconfig userdata/retroarch/overlay userdata/retroarch/playlists/builtin \
          userdata/retroarch/thumbnails userdata/retroarch/screenshots \
          data/retroarch/saves data/retroarch/states data/retroarch/logs data/retroarch/config tmp/remappings
-# First start: take the box's own RetroArch settings as they are (cat, not cp: the stock PATH has its own cp),
-# so all the user's defaults are kept. retroarch.overrides.cfg (shipped) is applied on top at every start.
+# A retroarch.cfg saved by an earlier build of this package forced our own keyboard-as-joystick driver (dead buttons in games):
+# keep it aside and start again from the box's own settings.
+if [ -f retroarch.cfg ] && grep -q '^input_joypad_driver = "pdxkbd"' retroarch.cfg; then
+    mv retroarch.cfg retroarch.cfg.old-pdxkbd; echo "config: the old retroarch.cfg forced the pdxkbd driver, kept as retroarch.cfg.old-pdxkbd" >> "$LOG"
+fi
+# First start: copy THIS box's own RetroArch settings as they are (cat, not cp: the stock PATH has its own cp), then use that copy.
+# The boxes differ, so nothing is shipped: keys, video and sound come from the box itself. retroarch.overrides.cfg is applied on top.
 if [ ! -f retroarch.cfg ]; then
     for STOCK in /data/retroarch/retroarch.cfg /usr/retroarch/retroarch.cfg /tmp/retroarch.cfg; do
         if [ -f "$STOCK" ]; then cat "$STOCK" > retroarch.cfg; echo "config: first start, copied $STOCK" >> "$LOG"; break; fi
     done
     [ -f retroarch.cfg ] || { : > retroarch.cfg; echo "config: no stock config found, RetroArch's own defaults" >> "$LOG"; }
+    # the stock RetroArch has a sound driver ours does not contain (tinyalsa): use ALSA in its own thread, the card as the box says
+    if grep -q '^audio_driver = "tinyalsa"' retroarch.cfg; then sed -i 's/^audio_driver = "tinyalsa"/audio_driver = "alsathread"/' retroarch.cfg; echo "config: audio_driver tinyalsa -> alsathread" >> "$LOG"; fi
 fi
-set -- ./"$BIN_NAME" --config "${GAME_DIR}/retroarch.cfg" --appendconfig "${GAME_DIR}/retroarch.overrides.cfg|${GAME_DIR}/retroarch.layout.cfg" --menu
+set -- ./"$BIN_NAME" --config "${GAME_DIR}/retroarch.cfg" --appendconfig "${GAME_DIR}/retroarch.overrides.cfg" --menu
 if [ -e "${GAME_DIR}/debug" ]; then set -- "$@" --verbose; fi
 HOME="$GAME_DIR" \
     "$@" >> "$LOG" 2>&1
@@ -694,34 +584,29 @@ roms_pandory/scripts/retroarch.sh; start "retroarch" from the front end.
 What you add yourself: your games and any BIOS files a core needs. Put BIOS files in
 pandory/retroarch/system/ (create it) and choose the games from RetroArch's own file browser.
 
-First start: the launcher copies the box's own RetroArch settings (/data/retroarch/retroarch.cfg, else
-/usr/retroarch/retroarch.cfg) to retroarch.cfg here, so your usual settings and keys are kept, and makes the folders
+First start: the launcher (or the redirect, from the settings the stock menu hands to RetroArch) copies THIS box's own
+RetroArch settings to retroarch.cfg here and uses that copy from then on, so the keys, video and sound of your box are kept, and makes the folders
 RetroArch writes to (userdata/, data/, tmp/). Nothing is extracted. retroarch.overrides.cfg is applied on top at every
 start (cores folder, CC resampler, rewind, achievements, the hotkeys below): edit that file to change them.
 
 Controls
-  Started from the stock menu with redirect on: each game keeps the stock menu's own layout for that system.
-  Started with the "retroarch" launcher: the cabinet layout in retroarch.layout.cfg (RetroPad A=D B=A X=C Y=B L=E R=F,
-  Start 1, Select 5; player 2 N K M L O P, Start 2, Select 6); the snes9x core uses the SNES layout in
-  userdata/retroarch/config/Snes9x/Snes9x.cfg (C confirm, A run, B pass, D shoot, E L, F R).
-  In both cases the keys are also shown to RetroArch as two joysticks, and the menu follows them.
-  Hotkeys:
-  Hold 1 and press 2: open/close the RetroArch menu. Hold 1 and press Down: quit RetroArch.
+  Keys, video and sound are the box's own: its stock RetroArch settings are copied once, on the first start, and used from then
+  on (boxes differ, nothing is shipped). The snes9x core with the redirect uses the SNES layout in layouts/snes9x.cfg
+  (C confirm, A run, B pass, D shoot, E L, F R). No joystick driver of ours is used: the box's keyboard input works as in the stock RetroArch.
+  Hotkeys (keyboard): hold 1 and press 2: open/close the RetroArch menu (quit from its menu).
   Hold 1 and press: A = quicksave, B = quickload, C = rewind (keep holding it), D = cheats on/off,
   E = previous save slot, F = next save slot. (Rewind is on, with RetroFW's settings: one snapshot every 6 frames, 1 MiB buffer.)
-  Hold 1 for 2 seconds (nothing else): open the RetroArch menu (RetroArch's "hold Start" combo).
-  While 1 is held RetroArch keeps the game's buttons back after a moment (so the hotkeys do not also play), so a
-  game that needs Start held down may not see it for long; a normal press of 1 reaches the game as Start.
+  While 1 is held RetroArch keeps the game's buttons back after a moment, so a normal press of 1 reaches the game as Start.
   (Not tried on the device with this build.)
 
-Sound: the box's sound settings are kept; only the resampler is changed to the cheap NEON one (audio_resampler = "CC").
+Sound: the box's sound settings are kept (only the stock tinyalsa driver, which this build lacks, becomes alsathread); the resampler is the cheap NEON one (audio_resampler = "CC").
 
 RetroAchievements: switched on. It needs the network: run your load_usbeth.sh (USB Ethernet drivers in pandory/mods)
 before starting RetroArch, and enter your RetroAchievements login under Settings > Achievements (or in retroarch.cfg).
 Without a network the game just plays without achievements. Hardcore mode is off, so rewind and save states stay usable.
 
 Redirect (optional, this session only): run "redirect" from the front end and every game the stock menu starts with
-RetroArch runs with this RetroArch instead (your stock settings plus retroarch.overrides.cfg, our core of the same name).
+RetroArch runs with this RetroArch instead (your box's settings, copied once to retroarch.cfg, plus retroarch.overrides.cfg, our core of the same name).
 Running "redirect" twice is harmless (it only switches on). Run "redirect_off" to switch it off; a power cycle also switches it off. It changes no file on the box: it only
 bind-mounts a small wrapper over /usr/bin/retroarch in memory. If this RetroArch cannot start a game, the wrapper starts
 the stock one instead. Log: redirect.log (and redirect-ra.log) in this folder.

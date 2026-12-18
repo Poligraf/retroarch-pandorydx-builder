@@ -41,10 +41,14 @@ Extract the zip onto the root of the card (`pandory/retroarch/` and `roms_pandor
 
     bash redirect_test.sh                   # the redirect wrapper with fake mounts; includes a mutant check by hand
     gcc ... pandorydx_joypad_test.c         # the two-pad joystick driver (see the header of the file)
-    sh pandorydx_binds_test.sh              # stock menu binds + overrides through the driver; MUTANT=1 sh ... must fail
 
-## Hotkeys
+## Config and hotkeys
 
-Hold 1 and press: A quicksave, B quickload, C rewind, D cheats, E/F previous/next slot, 2 menu, Down quit.
-Hold 1 for 2 seconds (nothing else): menu (RetroArch's "hold Start" gamepad combo; the cabinet has no Select).
-These live in `retroarch.overrides.cfg`, not in the stock `keymaps/*.rmp` (those are only RetroPad button swaps).
+Nothing is shipped from one box: the boxes differ. On the first start the launcher (or the redirect wrapper, from the file the stock
+menu hands to RetroArch with `-c`) copies THIS box's own stock settings to `retroarch.cfg` and uses that copy from then on, so keys,
+video and sound are the box's. `retroarch.overrides.cfg` adds only: our cores folder, CC resampler, rewind, achievements, hotkeys,
+no FPS overlay, volume -22 dB. A `retroarch.cfg` saved by the earlier pdxkbd build is put aside (`.old-pdxkbd`) and replaced.
+The pdxkbd joystick driver is still in the source patch but is not used (the box's config picks its own input driver).
+
+Hotkeys (keyboard): hold 1 and press 2 = menu (quit from the menu), A quicksave, B quickload, C rewind, D cheats, E/F slot -/+.
+

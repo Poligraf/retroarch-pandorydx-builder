@@ -102,3 +102,17 @@ rm -f new.args; sh $W/wrapper.sh -L $W/tmp/stockcore_libretro.so $HH; grep -q --
 python3 -c "open('$W/tmp/retro_tmp','wb').write(b'\0'*284+b'$W/tmp/roms/game.nes'+b'\0'*100)"
 sed 's/supported_extensions/supported_extensionz/' wrapper.sh > wm3.sh; rm -f new.args; sh wm3.sh -L $W/tmp/stockcore_libretro.so $HH; grep -q "nestopia\|fceumm" new.args && bad "MUTANT auto survived" || ok "mutant (auto broken) caught"
 [ $fail = 0 ] && echo ALL-PASS || echo SOME-FAILED
+# ---- the config: this box's own, copied once, then used (boxes differ: nothing is shipped)
+rm -f $GD/core_map.txt $GD/retroarch.cfg $GD/retroarch.cfg.old-pdxkbd; rm -f $CD/snes9x2002_libretro.so
+printf 'input_player1_a = "d"\naudio_driver = "tinyalsa"\ninput_joypad_driver = "nul"\n' > tmp/box1.cfg
+rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+cmp -s <(grep -v '^audio_driver' tmp/box1.cfg) <(grep -v '^audio_driver' $GD/retroarch.cfg) && ok "first start: the box's config copied" || bad "config not copied"
+grep -q 'audio_driver = "alsathread"' $GD/retroarch.cfg && ok "tinyalsa -> alsathread in our copy" || bad "tinyalsa fix"
+grep -q -- "-c $GD/retroarch.cfg " new.args && ok "RetroArch is given OUR copy (-c)" || bad "-c not ours"
+# a second start with another box's/game's file: our copy stays, not overwritten
+printf 'input_player1_a = "z"\n' > tmp/box2.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box2.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && grep -q -- "-c $GD/retroarch.cfg " new.args && ok "second start: the copy is kept and used" || bad "copy overwritten"
+# a copy saved by the old build that forced pdxkbd is put aside and replaced by the box's own
+printf 'input_joypad_driver = "pdxkbd"\n' > $GD/retroarch.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box2.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+[ -f $GD/retroarch.cfg.old-pdxkbd ] && grep -q 'input_player1_a = "z"' $GD/retroarch.cfg && ok "old pdxkbd config replaced from the box" || bad "pdxkbd config kept"
+echo "$([ $fail = 0 ] && echo ALL-PASS || echo SOME-FAILED)"

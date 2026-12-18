@@ -7,8 +7,8 @@
 #   * /tmp/ra_redirect_stock  <- bind mount of the stock /usr/bin/retroarch (so it can still be started)
 #   * /usr/bin/retroarch      <- bind mount of a small wrapper (/tmp/ra_redirect_wrapper.sh)
 # The stock menu, dxnative and every launcher that starts /usr/bin/retroarch now start the wrapper, which finds the
-# game the stock menu picked (the record /tmp/retro_tmp, else /tmp/pandory_rom), keeps the stock config the menu
-# wrote (-c), adds retroarch.overrides.cfg, and runs the new RetroArch with our core of the same name (else the core the
+# game the stock menu picked (the record /tmp/retro_tmp, else /tmp/pandory_rom), copies the stock config the menu
+# wrote (-c) once to retroarch.cfg in our folder and uses that copy, adds retroarch.overrides.cfg, and runs the new RetroArch with our core of the same name (else the core the
 # menu asked for). If the new RetroArch cannot start (no game found, no core, or it dies within 5 s with an error),
 # the wrapper starts the STOCK RetroArch with the original arguments, so the game still starts.
 # Mounts are not kept over a reboot: after a power cycle everything is stock again.  Log: redirect.log in the game folder.
@@ -116,6 +116,19 @@ if [ -z "$USE_CORE" ] && ! grep -qiE '^[[:space:]]*auto[[:space:]]*=[[:space:]]*
 fi
 if [ -z "$USE_CORE" ] && [ -n "$CORE" ] && [ -f "$CORE" ]; then USE_CORE="$CORE"; USE_BASE="$BASE"; fi
 [ -n "$USE_CORE" ] || fallback "no core for '$CORE'" "$@"
+
+# The config: copy THIS box's own settings (the file the stock menu handed to RetroArch with -c) to retroarch.cfg in our folder the
+# first time, then use that copy. The boxes differ, so nothing is shipped: keys, video and sound come from the box itself.
+OURCFG="$GAME_DIR/retroarch.cfg"
+if [ -f "$OURCFG" ] && grep -q '^input_joypad_driver = "pdxkbd"' "$OURCFG"; then
+    mv "$OURCFG" "$OURCFG.old-pdxkbd"; say "config: the old retroarch.cfg forced the pdxkbd driver, kept as retroarch.cfg.old-pdxkbd"
+fi
+if [ ! -f "$OURCFG" ] && [ -n "$CFG" ] && [ -f "$CFG" ]; then
+    cat "$CFG" > "$OURCFG" && say "config: first start, copied this box's $CFG to $OURCFG"
+    # the stock RetroArch has a sound driver ours does not contain (tinyalsa)
+    if grep -q '^audio_driver = "tinyalsa"' "$OURCFG"; then sed -i 's/^audio_driver = "tinyalsa"/audio_driver = "alsathread"/' "$OURCFG"; say "config: audio_driver tinyalsa -> alsathread"; fi
+fi
+if [ -s "$OURCFG" ]; then CFG="$OURCFG"; fi
 
 # a per-core key layout (layouts/<core>.cfg, named after the core that RUNS) is applied after the overrides
 APPEND="$GAME_DIR/retroarch.overrides.cfg"
