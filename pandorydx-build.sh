@@ -578,6 +578,10 @@ if [ ! -f retroarch.cfg ]; then
            -e 's/^video_driver = "drm"/video_driver = "gl"/' -e 's/^menu_driver = "xmb"/menu_driver = "rgui"/' retroarch.cfg
     echo "config: audio_device hw:0,0, joypad nul, video gl, menu rgui" >> "$LOG"
 fi
+# every start, not only the first: an empty sound card in our copy is static; hw:0,0 plays
+if grep -q '^audio_device = ""' retroarch.cfg 2>/dev/null; then
+    sed -i 's/^audio_device = ""/audio_device = "hw:0,0"/' retroarch.cfg; echo "config: audio_device was empty (static), set to hw:0,0" >> "$LOG"
+fi
 set -- ./"$BIN_NAME" --config "${GAME_DIR}/retroarch.cfg" --appendconfig "${GAME_DIR}/retroarch.overrides.cfg" --menu
 if [ -e "${GAME_DIR}/debug" ]; then set -- "$@" --verbose; fi
 HOME="$GAME_DIR" \

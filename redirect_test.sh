@@ -123,6 +123,10 @@ grep -q '^audio_device = "hw:0,0"' $GD/retroarch.cfg && grep -q '^input_joypad_d
 printf 'input_player1_start = "enter"\ninput_player1_a = "x"\n' > $GD/retroarch.cfg; rm -f $GD/retroarch.cfg.old-defaults
 sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 [ -f $GD/retroarch.cfg.old-defaults ] && grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && ok "RetroArch-defaults copy replaced from the box's config" || bad "defaults copy kept"
+# an existing copy with an empty sound card (static) is corrected at the next start
+printf 'audio_device = ""\ninput_player1_a = "d"\n' > $GD/retroarch.cfg
+sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -q '^audio_device = "hw:0,0"' $GD/retroarch.cfg && grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && ok "existing copy: empty audio_device -> hw:0,0 at every start" || bad "audio not healed"
 echo "$([ $fail = 0 ] && echo ALL-PASS || echo SOME-FAILED)"
 # the wrapper's first line is always logged, and a shell error inside it lands in the log (not nowhere)
 rm -f $GD/redirect.log; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH

@@ -150,6 +150,10 @@ if [ ! -f "$OURCFG" ] && [ -n "$CFG" ] && [ -f "$CFG" ]; then
     if grep -q '^audio_driver = "tinyalsa"' "$OURCFG"; then sed -i 's/^audio_driver = "tinyalsa"/audio_driver = "alsathread"/' "$OURCFG"; say "config: audio_driver tinyalsa -> alsathread"; fi
 fi
 if [ -s "$OURCFG" ]; then CFG="$OURCFG"; fi
+# every start, not only the first: an empty sound card in our copy (it came from the stock config, or an older build) is static; hw:0,0 plays
+if [ -s "$OURCFG" ] && grep -q '^audio_device = ""' "$OURCFG"; then
+    sed -i 's/^audio_device = ""/audio_device = "hw:0,0"/' "$OURCFG"; say "config: audio_device was empty (static), set to hw:0,0"
+fi
 
 # a per-core key layout (layouts/<core>.cfg, named after the core that RUNS) is applied after the overrides
 APPEND="$GAME_DIR/retroarch.overrides.cfg"
