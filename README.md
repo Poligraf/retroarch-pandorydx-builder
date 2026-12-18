@@ -41,7 +41,10 @@ Extract the zip onto the root of the card (`pandory/retroarch/` and `roms_pandor
 
     bash redirect_test.sh                   # the redirect wrapper with fake mounts; includes a mutant check by hand
     gcc ... pandorydx_joypad_test.c         # the two-pad joystick driver (see the header of the file)
+    sh pandorydx_binds_test.sh              # stock menu binds + overrides through the driver; MUTANT=1 sh ... must fail
 
 ## Hotkeys
 
 Hold 1 and press: A quicksave, B quickload, C rewind, D cheats, E/F previous/next slot, 2 menu, Down quit.
+Hold 1 for 2 seconds (nothing else): menu (RetroArch's "hold Start" gamepad combo; the cabinet has no Select).
+These live in `retroarch.overrides.cfg`, not in the stock `keymaps/*.rmp` (those are only RetroPad button swaps).

@@ -468,6 +468,12 @@ input_state_slot_increase = "f"
 # that Down alone does nothing. It must NOT be a keyboard key: the menu reads the keyboard quit key without the
 # modifier (a plain Down, Down quit the game). One press is enough (a deliberate chord).
 input_menu_toggle = "num2"
+# Hold Start (1) for 2 seconds also opens the menu: RetroArch's own gamepad combo (RetroFW uses one too; the cabinet has
+# no Select, so not Start+Select). RetroArch allows the combo button to be the hotkey modifier as well.
+# The stock menu's config has a combo for Down+Y+L+R and an odd menu button ("o"): both replaced here.
+input_menu_toggle_gamepad_combo = "7"
+input_menu_toggle_btn = "nul"
+input_quit_gamepad_combo = "0"
 input_exit_emulator = "nul"
 input_enable_hotkey_btn = "3"
 input_exit_emulator_btn = "5"
@@ -485,6 +491,41 @@ input_toggle_fullscreen = "nul"
 input_joypad_driver = "pdxkbd"
 joypad_autoconfig_dir = "~/userdata/retroarch/autoconfig"
 menu_unified_controls = "true"
+# The joystick numbers of the keyboard-as-joystick driver are the RetroPad ids. The stock menu's per-game config (redirect)
+# carries the joystick numbers of a real USB pad (A=3, X=2, Select=8, Start=9, ...), which win over the driver's own profile:
+# button 4 (RetroPad A) then came out as Select (the coin) and Start as A. Both players are set here so every start agrees.
+input_player1_b_btn = "0"
+input_player1_y_btn = "1"
+input_player1_select_btn = "2"
+input_player1_start_btn = "3"
+input_player1_up_btn = "4"
+input_player1_down_btn = "5"
+input_player1_left_btn = "6"
+input_player1_right_btn = "7"
+input_player1_a_btn = "8"
+input_player1_x_btn = "9"
+input_player1_l_btn = "10"
+input_player1_r_btn = "11"
+input_player1_l2_btn = "12"
+input_player1_r2_btn = "13"
+input_player1_l3_btn = "14"
+input_player1_r3_btn = "15"
+input_player2_b_btn = "0"
+input_player2_y_btn = "1"
+input_player2_select_btn = "2"
+input_player2_start_btn = "3"
+input_player2_up_btn = "4"
+input_player2_down_btn = "5"
+input_player2_left_btn = "6"
+input_player2_right_btn = "7"
+input_player2_a_btn = "8"
+input_player2_x_btn = "9"
+input_player2_l_btn = "10"
+input_player2_r_btn = "11"
+input_player2_l2_btn = "12"
+input_player2_r2_btn = "13"
+input_player2_l3_btn = "14"
+input_player2_r3_btn = "15"
 # RetroArch's own volume, as in the user's earlier build (the box's config has 0 dB, which was too loud). Raise or lower it in the menu.
 audio_volume = "-22.000000"
 # Sound as in the user's earlier RetroArch build, which had no static: ALSA with its own thread on the card hw:0,0.
@@ -668,7 +709,9 @@ Controls
   Hold 1 and press 2: open/close the RetroArch menu. Hold 1 and press Down: quit RetroArch.
   Hold 1 and press: A = quicksave, B = quickload, C = rewind (keep holding it), D = cheats on/off,
   E = previous save slot, F = next save slot. (Rewind is on, with RetroFW's settings: one snapshot every 6 frames, 1 MiB buffer.)
-  While 1 is held the game also sees Start, and the letter you press also reaches the game.
+  Hold 1 for 2 seconds (nothing else): open the RetroArch menu (RetroArch's "hold Start" combo).
+  While 1 is held RetroArch keeps the game's buttons back after a moment (so the hotkeys do not also play), so a
+  game that needs Start held down may not see it for long; a normal press of 1 reaches the game as Start.
   (Not tried on the device with this build.)
 
 Sound: the box's sound settings are kept; only the resampler is changed to the cheap NEON one (audio_resampler = "CC").
