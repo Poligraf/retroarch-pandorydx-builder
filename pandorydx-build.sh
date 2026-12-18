@@ -473,6 +473,11 @@ input_fps_toggle = "nul"
 input_toggle_fullscreen = "nul"
 # RetroArch's own volume, as in the user's earlier build (the box's config has 0 dB, which was too loud). Raise or lower it in the menu.
 audio_volume = "-22.000000"
+# As in the user's earlier working 1.22.2 build (its logs: joypad driver udev, ALSA on hw:0,0). The box's own config has
+# joypad "nul" and an empty sound device; with those, games got no controls and the sound was loud static (2026-12-19).
+input_joypad_driver = "udev"
+audio_driver = "alsathread"
+audio_device = "hw:0,0"
 EOF
 }
 
