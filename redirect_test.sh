@@ -2,7 +2,7 @@
 R="$(cd "$(dirname "$0")" && pwd)/redirect.sh"
 W=$(mktemp -d /tmp/rt.XXXX); cd $W
 mkdir -p game/userdata/retroarch/cores tmp bin; GD=$W/game
-printf '#!/bin/sh\necho "NEW $*" > %s/new.args\nexit ${NEW_RC:-0}\n' $W > $GD/retroarch; chmod 755 $GD/retroarch
+printf '#!/bin/sh\necho "NEW $*" > %s/new.args\necho "rec=$PANDORY_AUTOCREDIT_RECORD force=$PANDORY_AUTOCREDIT" > %s/credit.env\nexit ${NEW_RC:-0}\n' $W $W > $GD/retroarch; chmod 755 $GD/retroarch
 echo "x" > $GD/retroarch.overrides.cfg; : > $GD/userdata/retroarch/cores/snes9x_libretro.so
 printf '#!/bin/sh\necho "STOCK $*" > %s/stock.args\n' $W > stockbin; chmod 755 stockbin
 # fake mount/umount: record only
@@ -127,6 +127,14 @@ sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 printf 'audio_device = ""\ninput_player1_a = "d"\n' > $GD/retroarch.cfg
 sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -q '^audio_device = "hw:0,0"' $GD/retroarch.cfg && grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && ok "existing copy: empty audio_device -> hw:0,0 at every start" || bad "audio not healed"
+# auto credit: the record is named by default, files in the folder force it on or off
+rm -f credit.env; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -q "^rec=$W/tmp/retro_tmp force=$" credit.env && ok "auto credit: the menu record is named" || { bad "credit record"; cat credit.env; }
+touch $GD/autocredit; rm -f credit.env; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -q "^rec= force=1$" credit.env && ok "auto credit: autocredit file forces it on" || { bad "credit force on"; cat credit.env; }
+touch $GD/nocredit; rm -f credit.env; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -q "^rec= force=0$" credit.env && ok "auto credit: nocredit file wins and forces it off" || { bad "credit force off"; cat credit.env; }
+rm -f $GD/autocredit $GD/nocredit
 echo "$([ $fail = 0 ] && echo ALL-PASS || echo SOME-FAILED)"
 # the wrapper's first line is always logged, and a shell error inside it lands in the log (not nowhere)
 rm -f $GD/redirect.log; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH

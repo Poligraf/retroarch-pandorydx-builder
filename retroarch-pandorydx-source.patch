@@ -223,10 +223,22 @@ index 0000000..ef6b2f2
 +   "pdxkbd",
 +};
 diff --git a/input/input_driver.c b/input/input_driver.c
-index beba85e..08a9b61 100644
+index beba85e..faf3ce5 100644
 --- a/input/input_driver.c
 +++ b/input/input_driver.c
-@@ -259,6 +259,9 @@ input_device_driver_t *joypad_drivers[] = {
+@@ -28,8 +28,11 @@
+ #include <clamping.h>
+ #include <retro_endianness.h>
+ 
++#include <stdio.h>
++#include <stdlib.h>
+ #include "input_driver.h"
+ #include "input_keymaps.h"
++#include "pandorydx_credit.h"
+ #include "input_remapping.h"
+ #include "input_osk.h"
+ #include "input_types.h"
+@@ -259,6 +262,9 @@ input_device_driver_t *joypad_drivers[] = {
  #ifdef HAVE_UDEV
     &udev_joypad,
  #endif
@@ -236,6 +248,103 @@ index beba85e..08a9b61 100644
  #if defined(__linux) && !defined(ANDROID)
     &linuxraw_joypad,
  #endif
+@@ -6013,6 +6019,39 @@ static void input_keys_pressed(
+       input_st->input_hotkey_block_counter = 0;
+ }
+ 
++/* Pandory DX "auto credit" (input/pandorydx_credit.h): Start also inserts the coin, as the stock RetroArch does. Off unless the
++ * redirect names the menu's record (PANDORY_AUTOCREDIT_RECORD=/tmp/retro_tmp) and byte 552 of it is 1, or PANDORY_AUTOCREDIT=1/0. */
++static pdx_credit_t pdx_credit[2];
++static bool pdx_credit_coin[2];
++static bool pdx_credit_start[2];
++static int pdx_credit_mode = -1;   /* -1 not decided yet, 0 off, 1 on */
++
++static bool pdx_credit_enabled(void)
++{
++   if (pdx_credit_mode < 0)
++   {
++      const char *force = getenv("PANDORY_AUTOCREDIT");
++      const char *rec   = getenv("PANDORY_AUTOCREDIT_RECORD");
++      pdx_credit_mode   = 0;
++      if (force && force[0])
++         pdx_credit_mode = (force[0] == '1') ? 1 : 0;
++      else if (rec && rec[0])
++      {
++         FILE *f = fopen(rec, "rb");
++         if (f)
++         {
++            unsigned char b = 0;
++            if (fseek(f, 552, SEEK_SET) == 0 && fread(&b, 1, 1, f) == 1 && b == 1)
++               pdx_credit_mode = 1;
++            fclose(f);
++         }
++      }
++      fprintf(stderr, "[pandorydx] auto credit: %s (%s)\n", pdx_credit_mode ? "on" : "off",
++            force && force[0] ? "PANDORY_AUTOCREDIT" : (rec && rec[0] ? "byte 552 of the menu record" : "no record named"));
++   }
++   return pdx_credit_mode == 1;
++}
++
+ void input_driver_poll(void)
+ {
+    size_t i, j;
+@@ -6477,6 +6516,29 @@ void input_driver_poll(void)
+    if (BSV_MOVIE_IS_PLAYBACK_ON())
+       bsv_movie_poll(input_st);
+ #endif
++   if (pdx_credit_enabled())
++   {
++      unsigned p;
++      bool menu_alive = false;
++#ifdef HAVE_MENU
++      menu_alive = (menu_state_get_ptr()->flags & MENU_ST_FLAG_ALIVE) != 0;
++#endif
++      for (p = 0; p < 2 && p < max_users; p++)
++      {
++         if (menu_alive)
++         {
++            /* the 1+2 chord opened the menu: no coin, no Start; a key still held stays dead until it is let go */
++            pdx_credit_cancel(&pdx_credit[p]);
++            pdx_credit[p].was_down = true;
++            pdx_credit_coin[p]     = false;
++            pdx_credit_start[p]    = false;
++            continue;
++         }
++         pdx_credit_step(&pdx_credit[p],
++               input_state_internal(input_st, settings, p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START) != 0,
++               &pdx_credit_coin[p], &pdx_credit_start[p]);
++      }
++   }
+ }
+ 
+ int16_t input_driver_state_wrapper(unsigned port, unsigned device,
+@@ -6494,6 +6556,26 @@ int16_t input_driver_state_wrapper(unsigned port, unsigned device,
+    /* Read input state */
+    result = input_state_internal(input_st, settings, port, device, idx, id);
+ 
++   /* Pandory DX auto credit: Start is held back, then the coin (Select), then Start */
++   if (device == RETRO_DEVICE_JOYPAD && port < 2 && pdx_credit_enabled())
++   {
++      if (id == RETRO_DEVICE_ID_JOYPAD_START)
++         result = pdx_credit_start[port] ? 1 : 0;
++      else if (id == RETRO_DEVICE_ID_JOYPAD_SELECT)
++      {
++         if (pdx_credit_coin[port])
++            result = 1;
++      }
++      else if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
++      {
++         result &= ~(1 << RETRO_DEVICE_ID_JOYPAD_START);
++         if (pdx_credit_start[port])
++            result |= (1 << RETRO_DEVICE_ID_JOYPAD_START);
++         if (pdx_credit_coin[port])
++            result |= (1 << RETRO_DEVICE_ID_JOYPAD_SELECT);
++      }
++   }
++
+    /* Register any analog stick input requests for
+     * this 'virtual' (core) port */
+    if (     (device == RETRO_DEVICE_ANALOG)
 diff --git a/input/input_driver.h b/input/input_driver.h
 index 3b54a0f..1c3ae6c 100644
 --- a/input/input_driver.h
@@ -250,3 +359,65 @@ index 3b54a0f..1c3ae6c 100644
  extern input_device_driver_t parport_joypad;
  extern input_device_driver_t udev_joypad;
  extern input_device_driver_t xinput_joypad;
+diff --git a/input/pandorydx_credit.h b/input/pandorydx_credit.h
+new file mode 100644
+index 0000000..12d285b
+--- /dev/null
++++ b/input/pandorydx_credit.h
+@@ -0,0 +1,56 @@
++/* Pandory DX: "auto credit". The cabinet has no Select/coin button; the stock RetroArch turns a Start press into a coin
++ * and then Start (byte 552 of the menu record /tmp/retro_tmp). This is the filter, pure functions with the frame passed in
++ * by counting calls (the playbook's Start filter, 8.4):
++ *   a Start press is held back PDX_CREDIT_HOLD frames (so the first key of the 1+2 menu chord does nothing in the game),
++ *   then a COIN for PDX_CREDIT_COIN frames, PDX_CREDIT_GAP frames of nothing, then START for at least PDX_CREDIT_MIN frames
++ *   and for as long as the key is held. A quick tap runs the whole sequence; coin and Start are never in the same frame,
++ *   and the coin always comes first. */
++#ifndef PANDORYDX_CREDIT_H
++#define PANDORYDX_CREDIT_H
++
++#include <stdbool.h>
++
++#ifndef PDX_CREDIT_HOLD
++#define PDX_CREDIT_HOLD 6
++#endif
++#define PDX_CREDIT_COIN 4
++#define PDX_CREDIT_GAP  2
++#define PDX_CREDIT_MIN  5
++
++typedef struct
++{
++   int  t;        /* frames since the press, while a sequence runs */
++   bool active;   /* a sequence is running */
++   bool was_down; /* the key's state in the last frame (a press is an edge) */
++} pdx_credit_t;
++
++/* Call once per frame with the raw Start state. Gives this frame's coin and Start. */
++static inline void pdx_credit_step(pdx_credit_t *s, bool start_raw, bool *coin, bool *start)
++{
++   *coin = *start = false;
++   if (!s->active && start_raw && !s->was_down)
++   {
++      s->active = true;
++      s->t      = 0;
++   }
++   s->was_down = start_raw;
++   if (!s->active)
++      return;
++   {
++      int t     = s->t++;
++      int t_s   = PDX_CREDIT_HOLD + PDX_CREDIT_COIN + PDX_CREDIT_GAP;   /* first frame of Start */
++      *coin     = (t >= PDX_CREDIT_HOLD && t < PDX_CREDIT_HOLD + PDX_CREDIT_COIN);
++      *start    = (t >= t_s) && (start_raw || t < t_s + PDX_CREDIT_MIN);
++      if (t >= t_s + PDX_CREDIT_MIN && !start_raw)
++         s->active = false;
++   }
++}
++
++/* The menu opened (the 1+2 chord) or the game stopped: drop a running sequence. A key still held stays dead until it is let go. */
++static inline void pdx_credit_cancel(pdx_credit_t *s)
++{
++   s->active = false;
++   s->t      = 0;
++}
++
++#endif
