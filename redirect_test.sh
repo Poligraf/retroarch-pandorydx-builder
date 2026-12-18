@@ -116,3 +116,7 @@ grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && grep -q -- "-c $GD/retroarc
 printf 'input_joypad_driver = "pdxkbd"\n' > $GD/retroarch.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box2.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 [ -f $GD/retroarch.cfg.old-pdxkbd ] && grep -q 'input_player1_a = "z"' $GD/retroarch.cfg && ok "old pdxkbd config replaced from the box" || bad "pdxkbd config kept"
 echo "$([ $fail = 0 ] && echo ALL-PASS || echo SOME-FAILED)"
+# the wrapper's first line is always logged, and a shell error inside it lands in the log (not nowhere)
+rm -f $GD/redirect.log; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -q "wrapper: started by" $GD/redirect.log && ok "first line logged" || bad "first line not logged"
+echo "$([ $fail = 0 ] && echo ALL-PASS-2 || echo SOME-FAILED-2)"

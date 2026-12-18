@@ -38,6 +38,12 @@ STOCK="${RA_STOCKCOPY:-/tmp/ra_redirect_stock}"
 NEW="$GAME_DIR/retroarch"
 LOG="$GAME_DIR/redirect.log"
 say() { echo "[$(date +%H:%M:%S)] wrapper: $*" >> "$LOG" 2>/dev/null; }
+# first line of life, and the shell's own errors (a parse or command error would otherwise vanish): stderr goes to the log until
+# a program is started (fd 3 keeps the original stderr for the stock RetroArch)
+exec 3>&2
+if { : >> "$LOG"; } 2>/dev/null; then exec 2>>"$LOG"; fi
+say "started by $(basename "$0") in $PWD with $# arguments"
+unlog() { exec 2>&3; }
 
 CORE=""; CFG=""; FS=""; VERB=""; PREV=""
 for A in "$@"; do
@@ -46,8 +52,8 @@ for A in "$@"; do
     PREV="$A"
 done
 
-stock() { say "starting the STOCK retroarch: $1"; exec "$STOCK" "$@"; }
-fallback() { R="$1"; shift; say "$R"; if [ -x "$STOCK" ]; then say "falling back to the stock retroarch"; exec "$STOCK" "$@"; fi; say "no stock copy to fall back to"; exit 1; }
+stock() { say "starting the STOCK retroarch: $1"; unlog; exec "$STOCK" "$@"; }
+fallback() { R="$1"; shift; say "$R"; if [ -x "$STOCK" ]; then say "falling back to the stock retroarch"; unlog; exec "$STOCK" "$@"; fi; say "no stock copy to fall back to"; exit 1; }
 
 # the game. The stock menu serves it as an ENTRY under /tmp (/tmp/roms/<name> or /tmp/<id>.zip) and bind-mounts the real
 # file over that entry just before it starts RetroArch; the path it names can be absolute or relative to the folder
@@ -145,7 +151,7 @@ T1=$(date +%s)
 say "new retroarch exit code $RC after $((T1 - T0)) s"
 if [ "$RC" -ne 0 ] && [ $((T1 - T0)) -lt 5 ] && [ -x "$STOCK" ]; then
     say "it failed at start: falling back to the stock retroarch"
-    exec "$STOCK" "$@"
+    unlog; exec "$STOCK" "$@"
 fi
 exit "$RC"
 WRAP_EOF
