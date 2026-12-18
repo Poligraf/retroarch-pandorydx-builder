@@ -309,6 +309,14 @@ build_cores() {
 			git -C "$SUP/libretro-puae" checkout -q -- Makefile 2>/dev/null
 			sed -i 's/ *-Wstringop-overflow=0//' "$SUP/libretro-puae/Makefile"
 		fi
+		# sameduck, simcp: their Makefiles only know the exact platform name "unix" and otherwise build a Windows .dll
+		# without -fPIC: make "unix-armv7-..." count as unix (a throw-away checkout)
+		for mk in "$SUP/libretro-sameduck/libretro/Makefile" "$SUP/libretro-simcp/Makefile"; do
+			case "$mk" in */libretro-$c/*) ;; *) continue ;; esac
+			[ -f "$mk" ] || continue
+			git -C "$(dirname "$mk")" checkout -q -- "$(basename "$mk")" 2>/dev/null
+			sed -i 's/^\(else \)\?ifeq (\$(platform), *unix)/\1ifneq (,$(findstring unix,$(platform)))/' "$mk"
+		done
 		case "$CMAKE_CORES" in
 		*" $c "*)
 			( cd "$SUP" && export JOBS && cmake_core "$c" ) >> "$clog" 2>&1 ;;
@@ -321,6 +329,8 @@ build_cores() {
 		local so
 		so="$(find "$SUP/dist" "$SUP/libretro-$c" -maxdepth 3 -name "${c}_libretro.so" -newer "$SUP/libretro-config.sh" 2>/dev/null | head -1)"
 		[ -z "$so" ] && so="$(find "$SUP" -maxdepth 4 -name "${c}_libretro.so" 2>/dev/null | head -1)"
+		# some Makefiles name the file otherwise (simcp: libretro-simcp.so): take the one .so the build made in the core's folder
+		[ -z "$so" ] && so="$(find "$SUP/libretro-$c" -maxdepth 3 -name "*.so" -newer "$SUP/libretro-config.sh" 2>/dev/null | head -1)"
 		if [ -n "$so" ] && [ -s "$so" ]; then
 			cp "$so" "$OUT/cores/${c}_libretro.so"; "$STRIP" "$OUT/cores/${c}_libretro.so" 2>/dev/null
 			[ -d "$SUP/libretro-$c/.git" ] && echo "$c $(git -C "$SUP/libretro-$c" rev-parse HEAD 2>/dev/null)" > "$OUT/lock.d/core-$c"

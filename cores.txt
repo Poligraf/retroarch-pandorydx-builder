@@ -82,7 +82,6 @@ xrick|Rick Dangerous|n
 mrboom|Bomberman-style|n
 reminiscence|Flashback|n
 cannonball|OutRun|n
-easyrpg|RPG Maker 2000/2003|n
 scummvm|Point-and-click adventures (ScummVM, slow)|n
 lutro|LOVE 2D games (Lua)|n
 tic80|TIC-80 fantasy computer|n
@@ -91,3 +90,49 @@ uzem|Uzebox|n
 2048|2048 puzzle|n
 dinothawr|Dinothawr puzzle|n
 gw|Game & Watch handhelds|n
+## More handhelds and consoles
+arduous|Arduboy|n
+ardens|Arduboy (Arduboy FX)|n
+gearlynx|Atari Lynx (accurate)|n
+a5200|Atari 5200|n
+gearcoleco|ColecoVision / Adam|n
+jollycv|ColecoVision / CreatiVision / My Vision|n
+geargrafx|PC Engine / SuperGrafx (accurate)|n
+smsplus|Master System / Game Gear (light)|n
+race|Neo Geo Pocket / Color (light)|n
+potator|Watara Supervision|n
+sameduck|Mega Duck|n
+snes9x2002|SNES (lightest)|n
+snes9x2005|SNES (very light)|n
+fbalpha2012_cps3|Arcade: Capcom CPS-3 (FB Alpha 2012, slow)|n
+mame2003_midway|Arcade: Midway games (MAME 2003)|n
+geolith|Neo Geo AES/MVS (accurate)|n
+amiarcadia|Emerson Arcadia 2001 / Interton VC 4000|n
+emuscv|Epoch Super Cassette Vision|n
+vemulator|Sega VMU|n
+tamalibretro|Tamagotchi|n
+dice|Pong-era arcade (pre-CPU games)|n
+## More computers
+bk|Elektronika BK-0010/0011|n
+ep128emu_core|Enterprise 64/128|n
+simcp|SAM Coupe|n
+minivmac|Macintosh Plus/II|n
+mu|Palm OS (slow)|n
+my386|PC/AT 80386 (slow)|n
+nekop2|NEC PC-98 (Neko Project II)|n
+m2000|Philips P2000T|n
+numero|TI-83 calculator|n
+oberon|Oberon RISC machine|n
+## More games, engines and players
+chailove|ChaiScript 2D games|n
+dirksimple|Laserdisc games (Dragon's Lair, needs game data)|n
+gme|Game music player (NSF, SPC, VGM...)|n
+jaxe|CHIP-8 / S-CHIP / XO-CHIP|n
+retro8|PICO-8 fantasy console|n
+anarch|Anarch (Doom-like shooter)|n
+jumpnbump|Jump 'n Bump|n
+gong|Pong clone|n
+mojozork|Text adventures (Z-Machine)|n
+puzzlescript|PuzzleScript puzzle games|n
+uw8|MicroW8 fantasy console|n
+pocketcdg|Karaoke (CD+G) player|n
