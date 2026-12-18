@@ -471,12 +471,11 @@ memory_show = "false"
 # Keys that turn the displays on or switch fullscreen in the menu (read there even without the hotkey key): off.
 input_fps_toggle = "nul"
 input_toggle_fullscreen = "nul"
-# RetroArch's own volume, as in the user's earlier build (the box's config has 0 dB, which was too loud). Raise or lower it in the menu.
-audio_volume = "-22.000000"
-# As in the user's earlier working 1.22.2 build (its logs: joypad driver udev, ALSA on hw:0,0). The box's own config has
-# joypad "nul" and an empty sound device; with those, games got no controls and the sound was loud static (2026-12-19).
+# Sound: the stock RetroArch opens the ALSA device "internal" (the box's own softvol: it follows the volume knob). An empty device
+# is static here, and "hw:0,0" skips the softvol: it played much louder than the stock (device test, 2026-12-19). RetroArch's own
+# volume stays at the box's setting (0 dB), as in the stock; raise or lower it in the menu.
 audio_driver = "alsathread"
-audio_device = "hw:0,0"
+audio_device = "internal"
 # The cabinet's buttons are keyboard keys and the stock config already binds them (a b c d e f, 1/2 = Start, ...): no joypad driver.
 input_joypad_driver = "nul"
 input_menu_toggle_btn = "nul"
@@ -574,13 +573,13 @@ if [ ! -f retroarch.cfg ]; then
     if grep -q '^audio_driver = "tinyalsa"' retroarch.cfg; then sed -i 's/^audio_driver = "tinyalsa"/audio_driver = "alsathread"/' retroarch.cfg; echo "config: audio_driver tinyalsa -> alsathread" >> "$LOG"; fi
     # what this RetroArch needs that the stock one does not say: the sound card (an empty one is static), no joypad driver (the
     # cabinet is a keyboard), the video driver and menu this build has (the stock RetroArch has drm and xmb)
-    sed -i -e 's/^audio_device = .*/audio_device = "hw:0,0"/' -e 's/^input_joypad_driver = .*/input_joypad_driver = "nul"/' \
+    sed -i -e 's/^audio_device = .*/audio_device = "internal"/' -e 's/^input_joypad_driver = .*/input_joypad_driver = "nul"/' \
            -e 's/^video_driver = "drm"/video_driver = "gl"/' -e 's/^menu_driver = "xmb"/menu_driver = "rgui"/' retroarch.cfg
-    echo "config: audio_device hw:0,0, joypad nul, video gl, menu rgui" >> "$LOG"
+    echo "config: audio_device internal, joypad nul, video gl, menu rgui" >> "$LOG"
 fi
-# every start, not only the first: an empty sound card in our copy is static; hw:0,0 plays
+# every start, not only the first: an empty sound card in our copy is static; "internal" (the stock device) plays
 if grep -q '^audio_device = ""' retroarch.cfg 2>/dev/null; then
-    sed -i 's/^audio_device = ""/audio_device = "hw:0,0"/' retroarch.cfg; echo "config: audio_device was empty (static), set to hw:0,0" >> "$LOG"
+    sed -i 's/^audio_device = ""/audio_device = "internal"/' retroarch.cfg; echo "config: audio_device was empty (static), set to internal" >> "$LOG"
 fi
 set -- ./"$BIN_NAME" --config "${GAME_DIR}/retroarch.cfg" --appendconfig "${GAME_DIR}/retroarch.overrides.cfg" --menu
 if [ -e "${GAME_DIR}/debug" ]; then set -- "$@" --verbose; fi

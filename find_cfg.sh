@@ -64,6 +64,20 @@ for F in $CFGUSED /tmp/retroarch.cfg /data/retroarch/retroarch.cfg /userdata/ret
 done
 say "using: ${CFGUSED:-none found}"
 [ -f "$CFGUSED" ] && grep -E '^(audio_|video_|input_|menu_unified|menu_swap|config_save|auto_remap|joypad_)' "$CFGUSED" | grep -v -E '_(axis|mbtn)( |=)' >> "$L" 2>&1
+sec "the menu's other files (copied to $OUT): the record, core options, remaps, custom flag, the front end's log"
+for F in /tmp/retro_tmp /tmp/pandory-options.cfg /tmp/core-options.cfg /tmp/pandory_custom /tmp/pandory_rom /tmp/pandory_root; do
+    [ -f "$F" ] && { cat "$F" > "$OUT/$(echo "$F" | sed 's|^/||; s|/|_|g')" 2>>"$L"; say "copied $F ($(wc -c < "$F") bytes, md5 $(md5sum "$F" | cut -d' ' -f1))"; } || say "missing: $F"
+done
+tail -n 120 /tmp/pandory.txt > "$OUT/tmp_pandory.txt.tail" 2>/dev/null && say "copied the last 120 lines of /tmp/pandory.txt"
+say "-- /tmp/remappings:"; ls -lR /tmp/remappings >> "$L" 2>&1
+for F in $(find /tmp/remappings -type f 2>/dev/null); do cat "$F" > "$OUT/remap_$(echo "$F" | sed 's|^/tmp/remappings/||; s|/|_|g')" 2>>"$L"; say "copied $F"; done
+say "-- /tmp/config:"; ls -lR /tmp/config >> "$L" 2>&1 | head -n 60
+sec "the stock cores and the stock front end (which core, which build; where the word credit/coin appears)"
+ls -l /usr/lib/libretro/fbalpha2012_libretro.so /usr/lib/libretro/mame2003_libretro.so /usr/lib/libretro/mame2010_libretro.so >> "$L" 2>&1
+md5sum /usr/lib/libretro/fbalpha2012_libretro.so >> "$L" 2>&1
+for B in /tmp/pandory /usr/bin/retroarch /usr/bin/gamemenu /usr/bin/emulotar; do
+    [ -f "$B" ] && { say "-- strings with credit/coin/freeplay in $B:"; strings "$B" 2>/dev/null | grep -i -E 'credit|coin|free ?play' | head -n 25 >> "$L"; }
+done
 sec "input devices"
 cat /proc/bus/input/devices >> "$L" 2>&1
 sec "done"

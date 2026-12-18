@@ -99,7 +99,11 @@ if [ -n "$BASE" ] && [ -f "$GAME_DIR/core_map.txt" ]; then
     MAPPED="$(sed -e 's/#.*//' "$GAME_DIR/core_map.txt" | awk -F= -v k="$BASE" '
         { a=$1; b=$2; gsub(/[ \t\r]/,"",a); gsub(/[ \t\r]/,"",b); sub(/_libretro\.so$/,"",a); sub(/_libretro\.so$/,"",b)
           if (a==k && b!="") { print b; exit } }')"
-    if [ -n "$MAPPED" ]; then
+    if [ "$MAPPED" = "stock" ]; then
+        # "fbalpha2012 = stock": keep the core the menu asked for (the box's own build), run by our RetroArch
+        if [ -n "$CORE" ] && [ -f "$CORE" ]; then USE_CORE="$CORE"; USE_BASE="$BASE"; say "core_map.txt: $BASE -> stock (the menu's own core $CORE, our RetroArch)"
+        else say "core_map.txt: $BASE -> stock, but the menu's core file is missing; ignoring the map entry"; fi
+    elif [ -n "$MAPPED" ]; then
         if [ -f "$CORES/${MAPPED}_libretro.so" ]; then USE_CORE="$CORES/${MAPPED}_libretro.so"; USE_BASE="$MAPPED"; say "core_map.txt: $BASE -> $MAPPED"
         else say "core_map.txt: $BASE -> $MAPPED, but $CORES/${MAPPED}_libretro.so is missing; ignoring the map entry"; fi
     fi
@@ -143,16 +147,16 @@ fi
 if [ ! -f "$OURCFG" ] && [ -n "$CFG" ] && [ -f "$CFG" ]; then
     cat "$CFG" > "$OURCFG" && say "config: first start, copied this box's $CFG to $OURCFG"
     # what this RetroArch needs that the stock one does not say (see retroarch.sh)
-    sed -i -e 's/^audio_device = .*/audio_device = "hw:0,0"/' -e 's/^input_joypad_driver = .*/input_joypad_driver = "nul"/' \
+    sed -i -e 's/^audio_device = .*/audio_device = "internal"/' -e 's/^input_joypad_driver = .*/input_joypad_driver = "nul"/' \
            -e 's/^video_driver = "drm"/video_driver = "gl"/' -e 's/^menu_driver = "xmb"/menu_driver = "rgui"/' "$OURCFG"
-    say "config: audio_device hw:0,0, joypad nul, video gl, menu rgui"
+    say "config: audio_device internal, joypad nul, video gl, menu rgui"
     # the stock RetroArch has a sound driver ours does not contain (tinyalsa)
     if grep -q '^audio_driver = "tinyalsa"' "$OURCFG"; then sed -i 's/^audio_driver = "tinyalsa"/audio_driver = "alsathread"/' "$OURCFG"; say "config: audio_driver tinyalsa -> alsathread"; fi
 fi
 if [ -s "$OURCFG" ]; then CFG="$OURCFG"; fi
-# every start, not only the first: an empty sound card in our copy (it came from the stock config, or an older build) is static; hw:0,0 plays
+# every start, not only the first: an empty sound card in our copy (it came from the stock config, or an older build) is static; "internal" (the stock device) plays
 if [ -s "$OURCFG" ] && grep -q '^audio_device = ""' "$OURCFG"; then
-    sed -i 's/^audio_device = ""/audio_device = "hw:0,0"/' "$OURCFG"; say "config: audio_device was empty (static), set to hw:0,0"
+    sed -i 's/^audio_device = ""/audio_device = "internal"/' "$OURCFG"; say "config: audio_device was empty (static), set to internal"
 fi
 
 # a per-core key layout (layouts/<core>.cfg, named after the core that RUNS) is applied after the overrides

@@ -118,7 +118,7 @@ printf 'input_joypad_driver = "pdxkbd"\n' > $GD/retroarch.cfg; rm -f new.args; s
 # the amendments to the box's copy: sound card, no joypad driver, the video driver and menu this build has
 printf 'audio_device = ""\ninput_joypad_driver = "udev"\nvideo_driver = "drm"\nmenu_driver = "xmb"\ninput_player1_a = "d"\n' > tmp/box3.cfg
 rm -f $GD/retroarch.cfg; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
-grep -q '^audio_device = "hw:0,0"' $GD/retroarch.cfg && grep -q '^input_joypad_driver = "nul"' $GD/retroarch.cfg && grep -q '^video_driver = "gl"' $GD/retroarch.cfg && grep -q '^menu_driver = "rgui"' $GD/retroarch.cfg && grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && ok "copy amended (audio hw:0,0, joypad nul, gl, rgui), the box's keys untouched" || bad "amend"
+grep -q '^audio_device = "internal"' $GD/retroarch.cfg && grep -q '^input_joypad_driver = "nul"' $GD/retroarch.cfg && grep -q '^video_driver = "gl"' $GD/retroarch.cfg && grep -q '^menu_driver = "rgui"' $GD/retroarch.cfg && grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && ok "copy amended (audio internal, joypad nul, gl, rgui), the box's keys untouched" || bad "amend"
 # a copy made from RetroArch's own saved defaults (start = enter) is put aside and copied again from the box's config
 printf 'input_player1_start = "enter"\ninput_player1_a = "x"\n' > $GD/retroarch.cfg; rm -f $GD/retroarch.cfg.old-defaults
 sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
@@ -126,7 +126,7 @@ sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 # an existing copy with an empty sound card (static) is corrected at the next start
 printf 'audio_device = ""\ninput_player1_a = "d"\n' > $GD/retroarch.cfg
 sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
-grep -q '^audio_device = "hw:0,0"' $GD/retroarch.cfg && grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && ok "existing copy: empty audio_device -> hw:0,0 at every start" || bad "audio not healed"
+grep -q '^audio_device = "internal"' $GD/retroarch.cfg && grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && ok "existing copy: empty audio_device -> internal at every start" || bad "audio not healed"
 # auto credit: the record is named by default, files in the folder force it on or off
 rm -f credit.env; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -q "^rec=$W/tmp/retro_tmp force=$" credit.env && ok "auto credit: the menu record is named" || { bad "credit record"; cat credit.env; }
@@ -135,6 +135,13 @@ grep -q "^rec= force=1$" credit.env && ok "auto credit: autocredit file forces i
 touch $GD/nocredit; rm -f credit.env; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -q "^rec= force=0$" credit.env && ok "auto credit: nocredit file wins and forces it off" || { bad "credit force off"; cat credit.env; }
 rm -f $GD/autocredit $GD/nocredit
+# "name = stock" in core_map.txt keeps the menu's own core even though we have one of the same name
+touch $W/tmp/stockname_libretro.so; : > $GD/userdata/retroarch/cores/stockname_libretro.so; echo "stockname = stock" > $GD/core_map.txt
+rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L $W/tmp/stockname_libretro.so $HH
+grep -q -- "-L $W/tmp/stockname_libretro.so" new.args && ok "core_map: 'name = stock' keeps the menu's own core" || { bad "stock core map"; cat new.args; }
+echo "stockname = nonexistent" > $GD/core_map.txt; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L $W/tmp/stockname_libretro.so $HH
+grep -q -- "-L $GD/userdata/retroarch/cores/stockname_libretro.so" new.args && ok "core_map: a missing target still falls back to our core of that name" || bad "map fallback"
+rm -f $GD/core_map.txt $GD/userdata/retroarch/cores/stockname_libretro.so
 echo "$([ $fail = 0 ] && echo ALL-PASS || echo SOME-FAILED)"
 # the wrapper's first line is always logged, and a shell error inside it lands in the log (not nowhere)
 rm -f $GD/redirect.log; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
