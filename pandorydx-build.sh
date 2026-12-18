@@ -275,6 +275,23 @@ cmake_core() {   # $1 = core name; return 0 = built
 	cp "$(find "$bd" -maxdepth 3 -name "${c}_libretro.so" | head -1)" "$SUP/dist/unix/${c}_libretro.so"
 }
 
+# submodules that hang or are empty in a shallow fetch: fill what the build really needs
+fetch_extras() {
+	case "$1" in
+	vaporspec)	# only the libretro headers are used: take them from RetroArch's own libretro-common
+		local d="$SUP/libretro-vaporspec/libretro-common"
+		if [ -d "$SUP/libretro-vaporspec" ] && [ ! -f "$d/include/libretro.h" ]; then
+			mkdir -p "$d"; cp -r "$WORK/retroarch/libretro-common/include" "$d/" 2>/dev/null
+		fi ;;
+	wasm4)	# only the wasm3 interpreter is used by the libretro build; a tarball works where a submodule clone stalls
+		local d="$SUP/libretro-wasm4/runtimes/native/vendor/wasm3"
+		if [ -d "$SUP/libretro-wasm4" ] && [ ! -f "$d/source/wasm3.h" ]; then
+			mkdir -p "$d"
+			curl -sL -m 120 https://github.com/wasm3/wasm3/archive/refs/heads/main.tar.gz | tar xz -C "$d" --strip-components=1 2>/dev/null
+		fi ;;
+	esac
+}
+
 # ---------- cores ----------
 build_cores() {
 	SUP="$WORK/libretro-super"
@@ -299,7 +316,9 @@ build_cores() {
 		n=$((n+1)); log "[$n/$total] $c"
 		local clog="$WORK/core-$c.log"
 		# fetch first, so the dynarec check can read the core's Makefile
-		( cd "$SUP" && export JOBS SHALLOW_CLONE=1 && ./libretro-fetch.sh "$c" ) > "$clog" 2>&1
+		# a stalled GitHub clone must not hang the whole run: 4 minutes, then once more
+		( cd "$SUP" && export JOBS SHALLOW_CLONE=1 && { timeout 240 ./libretro-fetch.sh "$c" || { echo "fetch retry"; timeout 240 ./libretro-fetch.sh "$c"; }; } ) > "$clog" 2>&1
+		fetch_extras "$c"
 		if ! dynarec_check "$c"; then bad=$((bad+1)); continue; fi
 		if [ "$c" = picodrive ] && ! pre_picodrive; then bad=$((bad+1)); continue; fi
 		# prboom: old glibc keeps shm_open in librt, which the core's Makefile does not link
@@ -309,9 +328,9 @@ build_cores() {
 			git -C "$SUP/libretro-puae" checkout -q -- Makefile 2>/dev/null
 			sed -i 's/ *-Wstringop-overflow=0//' "$SUP/libretro-puae/Makefile"
 		fi
-		# sameduck, simcp: their Makefiles only know the exact platform name "unix" and otherwise build a Windows .dll
+		# sameduck, simcp, openlara: their Makefiles only know the exact platform name "unix" and otherwise build a Windows .dll
 		# without -fPIC: make "unix-armv7-..." count as unix (a throw-away checkout)
-		for mk in "$SUP/libretro-sameduck/libretro/Makefile" "$SUP/libretro-simcp/Makefile"; do
+		for mk in "$SUP/libretro-sameduck/libretro/Makefile" "$SUP/libretro-simcp/Makefile" "$SUP/libretro-openlara/src/platform/libretro/Makefile"; do
 			case "$mk" in */libretro-$c/*) ;; *) continue ;; esac
 			[ -f "$mk" ] || continue
 			git -C "$(dirname "$mk")" checkout -q -- "$(basename "$mk")" 2>/dev/null
@@ -324,6 +343,7 @@ build_cores() {
 		( cd "$SUP" && export JOBS SHALLOW_CLONE=1 NOCLEAN=0 && { [ "$c" = vecx ] && export HAS_GPU=0
 		  [ "$c" = prboom ] && [ "$HOST_TEST" != 1 ] && export LDFLAGS="$LDFLAGS -lrt"
 		  [ -n "${CORE_EXTRA_LDFLAGS[$c]:-}" ] && export LDFLAGS="$LDFLAGS ${CORE_EXTRA_LDFLAGS[$c]}"
+		  [ "$c" = openlara ] && export GLES=1   # OpenGL ES 2 (the Mali has no desktop GL)
 		  [ "$c" = mame2000 ] && [ "$HOST_TEST" != 1 ] && export ARM=1; ./libretro-build.sh "$c"; } ) >> "$clog" 2>&1 ;;
 		esac
 		local so

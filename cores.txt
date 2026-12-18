@@ -124,6 +124,7 @@ m2000|Philips P2000T|n
 numero|TI-83 calculator|n
 oberon|Oberon RISC machine|n
 ## More games, engines and players
+openlara|Tomb Raider engine (OpenGL ES)|n
 chailove|ChaiScript 2D games|n
 dirksimple|Laserdisc games (Dragon's Lair, needs game data)|n
 gme|Game music player (NSF, SPC, VGM...)|n
@@ -136,3 +137,5 @@ mojozork|Text adventures (Z-Machine)|n
 puzzlescript|PuzzleScript puzzle games|n
 uw8|MicroW8 fantasy console|n
 pocketcdg|Karaoke (CD+G) player|n
+vaporspec|VaporSpec fantasy console|n
+wasm4|WASM-4 fantasy console|n
