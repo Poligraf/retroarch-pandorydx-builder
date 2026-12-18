@@ -328,6 +328,8 @@ build_cores() {
 			git -C "$SUP/libretro-puae" checkout -q -- Makefile 2>/dev/null
 			sed -i 's/ *-Wstringop-overflow=0//' "$SUP/libretro-puae/Makefile"
 		fi
+		# mame2000: objects left from a build with another platform name are not -fPIC: start clean
+		[ "$c" = mame2000 ] && find "$SUP/libretro-mame2000" -name '*.o' -delete 2>/dev/null
 		# sameduck, simcp, openlara: their Makefiles only know the exact platform name "unix" and otherwise build a Windows .dll
 		# without -fPIC: make "unix-armv7-..." count as unix (a throw-away checkout)
 		for mk in "$SUP/libretro-sameduck/libretro/Makefile" "$SUP/libretro-simcp/Makefile" "$SUP/libretro-openlara/src/platform/libretro/Makefile"; do
