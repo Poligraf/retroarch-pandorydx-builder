@@ -21,7 +21,7 @@ echo "-- redirect.log (last lines):"; tail -n 12 "$GAME_DIR/redirect.log" 2>&1
 echo "-- /tmp/retroarch.cfg (first lines; it is the config the menu hands over):"; head -n 5 /tmp/retroarch.cfg 2>&1
 echo "-- /tmp/pandory_rom (what the menu last asked to run):"; cat /tmp/pandory_rom 2>&1; echo
 echo "-- /tmp/pandory_root:"; cat /tmp/pandory_root 2>&1; echo
-echo "-- /tmp/pandory.txt (the front end's own log, last 40 lines):"; tail -n 40 /tmp/pandory.txt 2>&1
+echo "-- /tmp/pandory.txt (the front end's own log, last 150 lines):"; tail -n 150 /tmp/pandory.txt 2>&1
 echo "-- /tmp/roms:"; ls -l /tmp/roms 2>&1 | head -n 8
 echo "-- /tmp/pandory-options.cfg and /tmp/core-options.cfg exist?:"; ls -l /tmp/pandory-options.cfg /tmp/core-options.cfg 2>&1
 echo "-- free space on the card:"; df -k "$GAME_DIR" 2>&1 | tail -n 1
