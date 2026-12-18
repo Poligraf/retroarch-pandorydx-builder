@@ -25,7 +25,6 @@ genesis_plus_gx_wide|Mega Drive (widescreen picture)|n
 picodrive|Mega Drive, 32X, Master System, Sega CD (dynarec)|y
 gearsystem|Master System / Game Gear / SG-1000|n
 clownmdemu|Mega Drive / Sega CD|n
-yabasanshiro|Saturn (slow)|n
 ## Sony / NEC / SNK
 pcsx_rearmed|PlayStation 1 (dynarec)|y
 mednafen_pce_fast|PC Engine / TurboGrafx-16|y

@@ -104,6 +104,8 @@ fi
 #             name contains "armasm" (that switches off ARM asm, Cyclone, DrZ80, the SVP recompiler).
 declare -A CORE_PLATFORM=()
 [ "$HOST_TEST" != 1 ] && CORE_PLATFORM[picodrive]="unix-armv7-armasm-hardfloat-neon"
+#  mame2000: its Makefile only knows "unix" (x86 assembler unless ARM=1, set in build_cores); a longer name falls into its Windows branch.
+[ "$HOST_TEST" != 1 ] && CORE_PLATFORM[mame2000]="unix"
 for c in "${!CORE_PLATFORM[@]}"; do export "libretro_${c}_build_platform=${CORE_PLATFORM[$c]}"; done
 
 [ "$HOST_TEST" = 1 ] || [ -x "$LINARO/bin/arm-linux-gnueabihf-gcc" ] || die "Linaro compiler not found in $LINARO (set PANDORYDX_ROOT to the toolchain checkout)"
@@ -229,6 +231,50 @@ pre_picodrive() {
 	note "picodrive: Cyclone.s generated with the host compiler (HAVE_ARMv6='$v6')"
 }
 
+# ---------- cores that need more than libretro-super's own recipe ----------
+# snes9x2010: its Makefile says "no libm needed", but bsx.c calls ceilf and rthreads.c uses pthreads.
+declare -A CORE_EXTRA_LDFLAGS=( [snes9x2010]="-lm -lpthread" )
+# mgba and hatari: upstream dropped the libretro Makefile, they are CMake projects now (cmake_core below).
+CMAKE_CORES=" mgba hatari "
+
+# CMake cores: configure with the same compiler and flags as the Makefile cores, build the one libretro target,
+# and put the .so where the Makefile cores' output goes (libretro-super/dist/unix).
+cmake_core() {   # $1 = core name; return 0 = built
+	local c="$1" d="$SUP/libretro-$1" bd target args z
+	command -v cmake >/dev/null || { echo "cmake is not installed"; return 1; }
+	bd="$d/build-pdx"; rm -rf "$bd"
+	local cf="--sysroot=$SYSROOT $CPUFLAGS -O3 -fomit-frame-pointer -ffunction-sections -fdata-sections"
+	[ "$HOST_TEST" = 1 ] && cf="-O2"
+	args=(-S "$d" -B "$bd" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS="$cf" -DCMAKE_CXX_FLAGS="$cf"
+	      -DCMAKE_EXE_LINKER_FLAGS="$LDFLAGS" -DCMAKE_SHARED_LINKER_FLAGS="$LDFLAGS" -DCMAKE_MODULE_LINKER_FLAGS="$LDFLAGS")
+	if [ "$HOST_TEST" != 1 ]; then
+		args+=(-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=arm
+		       -DCMAKE_C_COMPILER="$T-gcc" -DCMAKE_CXX_COMPILER="$T-g++" -DCMAKE_AR="$T-gcc-ar" -DCMAKE_RANLIB="$T-gcc-ranlib"
+		       -DCMAKE_FIND_ROOT_PATH="$SYSROOT" -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER
+		       -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY)
+	fi
+	case "$c" in
+		mgba)   # core only: no Qt/SDL/GL front ends, no zip libraries (RetroArch unpacks zips itself)
+			target=mgba_libretro
+			args+=(-DBUILD_LIBRETRO=ON -DBUILD_QT=OFF -DBUILD_SDL=OFF -DBUILD_GL=OFF -DBUILD_GLES2=OFF -DBUILD_GLES3=OFF
+			       -DBUILD_STATIC=OFF -DBUILD_SHARED=OFF -DUSE_EPOXY=OFF -DUSE_FFMPEG=OFF -DUSE_ZLIB=OFF -DUSE_PNG=OFF
+			       -DUSE_LIBZIP=OFF -DUSE_MINIZIP=OFF -DUSE_SQLITE3=OFF -DUSE_LUA=OFF -DUSE_EDITLINE=OFF -DUSE_DISCORD_RPC=OFF
+			       -DENABLE_SCRIPTING=OFF -DM_CORE_GBA=ON -DM_CORE_GB=ON -DSKIP_LIBRARY=ON
+			       -DBUILD_TEST=OFF -DBUILD_SUITE=OFF -DBUILD_PERF=OFF -DBUILD_EXAMPLE=OFF) ;;
+		hatari) # its own zlib (a static copy fetched by its CMake); no udev (the PC's headers would be found, the Linaro sysroot has none)
+			target=hatari_libretro
+			z="$bd/_deps"
+			args+=(-DENABLE_LIBRETRO=ON -DENABLE_HATARI=OFF -DENABLE_TOOLS=OFF -DENABLE_STATIC_ZLIB=ON
+			       -DCMAKE_DISABLE_FIND_PACKAGE_Udev=ON
+			       -DCMAKE_C_FLAGS="$cf -isystem $z/zlib-src -isystem $z/zlib-build") ;;
+		*) echo "no CMake recipe for $c"; return 1 ;;
+	esac
+	cmake "${args[@]}" || return 1
+	cmake --build "$bd" --target "$target" -j "$JOBS" || return 1
+	mkdir -p "$SUP/dist/unix"
+	cp "$(find "$bd" -maxdepth 3 -name "${c}_libretro.so" | head -1)" "$SUP/dist/unix/${c}_libretro.so"
+}
+
 # ---------- cores ----------
 build_cores() {
 	SUP="$WORK/libretro-super"
@@ -256,7 +302,22 @@ build_cores() {
 		( cd "$SUP" && export JOBS SHALLOW_CLONE=1 && ./libretro-fetch.sh "$c" ) > "$clog" 2>&1
 		if ! dynarec_check "$c"; then bad=$((bad+1)); continue; fi
 		if [ "$c" = picodrive ] && ! pre_picodrive; then bad=$((bad+1)); continue; fi
-		( cd "$SUP" && export JOBS SHALLOW_CLONE=1 NOCLEAN=0 && ./libretro-build.sh "$c" ) >> "$clog" 2>&1
+		# prboom: old glibc keeps shm_open in librt, which the core's Makefile does not link
+		# vecx: software renderer (HAS_GPU=0): no OpenGL needed, as on RetroFW
+		# puae: its Makefile passes -Wstringop-overflow=0, which GCC 6 does not know (a throw-away checkout: drop the flag)
+		if [ "$c" = puae ] && [ -f "$SUP/libretro-puae/Makefile" ]; then
+			git -C "$SUP/libretro-puae" checkout -q -- Makefile 2>/dev/null
+			sed -i 's/ *-Wstringop-overflow=0//' "$SUP/libretro-puae/Makefile"
+		fi
+		case "$CMAKE_CORES" in
+		*" $c "*)
+			( cd "$SUP" && export JOBS && cmake_core "$c" ) >> "$clog" 2>&1 ;;
+		*)
+		( cd "$SUP" && export JOBS SHALLOW_CLONE=1 NOCLEAN=0 && { [ "$c" = vecx ] && export HAS_GPU=0
+		  [ "$c" = prboom ] && [ "$HOST_TEST" != 1 ] && export LDFLAGS="$LDFLAGS -lrt"
+		  [ -n "${CORE_EXTRA_LDFLAGS[$c]:-}" ] && export LDFLAGS="$LDFLAGS ${CORE_EXTRA_LDFLAGS[$c]}"
+		  [ "$c" = mame2000 ] && [ "$HOST_TEST" != 1 ] && export ARM=1; ./libretro-build.sh "$c"; } ) >> "$clog" 2>&1 ;;
+		esac
 		local so
 		so="$(find "$SUP/dist" "$SUP/libretro-$c" -maxdepth 3 -name "${c}_libretro.so" -newer "$SUP/libretro-config.sh" 2>/dev/null | head -1)"
 		[ -z "$so" ] && so="$(find "$SUP" -maxdepth 4 -name "${c}_libretro.so" 2>/dev/null | head -1)"
