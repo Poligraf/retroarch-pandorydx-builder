@@ -115,6 +115,14 @@ grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && grep -q -- "-c $GD/retroarc
 # a copy saved by the old build that forced pdxkbd is put aside and replaced by the box's own
 printf 'input_joypad_driver = "pdxkbd"\n' > $GD/retroarch.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box2.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 [ -f $GD/retroarch.cfg.old-pdxkbd ] && grep -q 'input_player1_a = "z"' $GD/retroarch.cfg && ok "old pdxkbd config replaced from the box" || bad "pdxkbd config kept"
+# the amendments to the box's copy: sound card, no joypad driver, the video driver and menu this build has
+printf 'audio_device = ""\ninput_joypad_driver = "udev"\nvideo_driver = "drm"\nmenu_driver = "xmb"\ninput_player1_a = "d"\n' > tmp/box3.cfg
+rm -f $GD/retroarch.cfg; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -q '^audio_device = "hw:0,0"' $GD/retroarch.cfg && grep -q '^input_joypad_driver = "nul"' $GD/retroarch.cfg && grep -q '^video_driver = "gl"' $GD/retroarch.cfg && grep -q '^menu_driver = "rgui"' $GD/retroarch.cfg && grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && ok "copy amended (audio hw:0,0, joypad nul, gl, rgui), the box's keys untouched" || bad "amend"
+# a copy made from RetroArch's own saved defaults (start = enter) is put aside and copied again from the box's config
+printf 'input_player1_start = "enter"\ninput_player1_a = "x"\n' > $GD/retroarch.cfg; rm -f $GD/retroarch.cfg.old-defaults
+sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+[ -f $GD/retroarch.cfg.old-defaults ] && grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && ok "RetroArch-defaults copy replaced from the box's config" || bad "defaults copy kept"
 echo "$([ $fail = 0 ] && echo ALL-PASS || echo SOME-FAILED)"
 # the wrapper's first line is always logged, and a shell error inside it lands in the log (not nowhere)
 rm -f $GD/redirect.log; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH

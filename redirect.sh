@@ -133,8 +133,19 @@ OURCFG="$GAME_DIR/retroarch.cfg"
 if [ -f "$OURCFG" ] && grep -q '^input_joypad_driver = "pdxkbd"' "$OURCFG"; then
     mv "$OURCFG" "$OURCFG.old-pdxkbd"; say "config: the old retroarch.cfg forced the pdxkbd driver, kept as retroarch.cfg.old-pdxkbd"
 fi
+if [ -f "$OURCFG" ] && grep -q '^input_player1_start = "enter"' "$OURCFG"; then
+    mv "$OURCFG" "$OURCFG.old-defaults"; say "config: the old retroarch.cfg had RetroArch's default keys, kept as retroarch.cfg.old-defaults"
+fi
+# the file the menu names with -c may be gone by now (it was /tmp/retroarch_debug.cfg in a device dump): then the menu's /tmp/retroarch.cfg, then the stock one
+if [ ! -f "$OURCFG" ] && { [ -z "$CFG" ] || [ ! -f "$CFG" ]; }; then
+    for SCFG in /tmp/retroarch.cfg /usr/retroarch/retroarch.cfg; do [ -f "$SCFG" ] && { CFG="$SCFG"; break; }; done
+fi
 if [ ! -f "$OURCFG" ] && [ -n "$CFG" ] && [ -f "$CFG" ]; then
     cat "$CFG" > "$OURCFG" && say "config: first start, copied this box's $CFG to $OURCFG"
+    # what this RetroArch needs that the stock one does not say (see retroarch.sh)
+    sed -i -e 's/^audio_device = .*/audio_device = "hw:0,0"/' -e 's/^input_joypad_driver = .*/input_joypad_driver = "nul"/' \
+           -e 's/^video_driver = "drm"/video_driver = "gl"/' -e 's/^menu_driver = "xmb"/menu_driver = "rgui"/' "$OURCFG"
+    say "config: audio_device hw:0,0, joypad nul, video gl, menu rgui"
     # the stock RetroArch has a sound driver ours does not contain (tinyalsa)
     if grep -q '^audio_driver = "tinyalsa"' "$OURCFG"; then sed -i 's/^audio_driver = "tinyalsa"/audio_driver = "alsathread"/' "$OURCFG"; say "config: audio_driver tinyalsa -> alsathread"; fi
 fi

@@ -477,76 +477,10 @@ audio_volume = "-22.000000"
 # joypad "nul" and an empty sound device; with those, games got no controls and the sound was loud static (2026-12-19).
 audio_driver = "alsathread"
 audio_device = "hw:0,0"
-# The cabinet's keys reach the games through our keyboard-as-joystick driver (pdxkbd): without it (box's joypad "nul" or
-# "udev") the keys moved the menu but not the game (seen on the device, 2026-12-19). pdxkbd reads the keys the box's own config
-# binds (input_player1_* / input_player2_*), so every box keeps its own layout. Its button numbers are the RetroPad ids; the box's
-# config carries a USB pad's numbers (A=3, Select=8, Start=9, ...), which would mix the buttons, so they are set here.
-input_joypad_driver = "pdxkbd"
-menu_unified_controls = "true"
-input_player1_b_btn = "0"
-input_player1_y_btn = "1"
-input_player1_select_btn = "2"
-input_player1_start_btn = "3"
-input_player1_up_btn = "4"
-input_player1_down_btn = "5"
-input_player1_left_btn = "6"
-input_player1_right_btn = "7"
-input_player1_a_btn = "8"
-input_player1_x_btn = "9"
-input_player1_l_btn = "10"
-input_player1_r_btn = "11"
-input_player1_l2_btn = "12"
-input_player1_r2_btn = "13"
-input_player1_l3_btn = "14"
-input_player1_r3_btn = "15"
-input_player2_b_btn = "0"
-input_player2_y_btn = "1"
-input_player2_select_btn = "2"
-input_player2_start_btn = "3"
-input_player2_up_btn = "4"
-input_player2_down_btn = "5"
-input_player2_left_btn = "6"
-input_player2_right_btn = "7"
-input_player2_a_btn = "8"
-input_player2_x_btn = "9"
-input_player2_l_btn = "10"
-input_player2_r_btn = "11"
-input_player2_l2_btn = "12"
-input_player2_r2_btn = "13"
-input_player2_l3_btn = "14"
-input_player2_r3_btn = "15"
+# The cabinet's buttons are keyboard keys and the stock config already binds them (a b c d e f, 1/2 = Start, ...): no joypad driver.
+input_joypad_driver = "nul"
 input_menu_toggle_btn = "nul"
 input_menu_toggle_gamepad_combo = "0"
-# The cabinet's keys (the user's own saved layout; the box's config binds RetroArch's stock keyboard layout x z enter rshift,
-# which no cabinet button sends, so only the arrows worked: the menu moved but could not be confirmed, and games got nothing).
-input_player1_up = "up"
-input_player1_down = "down"
-input_player1_left = "left"
-input_player1_right = "right"
-input_player1_b = "b"
-input_player1_a = "a"
-input_player1_y = "c"
-input_player1_x = "d"
-input_player1_l = "e"
-input_player1_r = "f"
-input_player1_l2 = "g"
-input_player1_r2 = "h"
-input_player1_start = "num1"
-input_player1_select = "num5"
-input_player2_up = "pageup"
-input_player2_down = "pagedown"
-input_player2_left = "home"
-input_player2_right = "end"
-input_player2_b = "k"
-input_player2_a = "n"
-input_player2_y = "l"
-input_player2_x = "m"
-input_player2_l = "o"
-input_player2_r = "p"
-input_player2_l2 = "q"
-input_player2_r2 = "r"
-input_player2_start = "num2"
-input_player2_select = "num6"
 EOF
 }
 
@@ -623,15 +557,26 @@ mkdir -p userdata/retroarch/autoconfig userdata/retroarch/overlay userdata/retro
 if [ -f retroarch.cfg ] && grep -q '^input_joypad_driver = "pdxkbd"' retroarch.cfg; then
     mv retroarch.cfg retroarch.cfg.old-pdxkbd; echo "config: the old retroarch.cfg forced the pdxkbd driver, kept as retroarch.cfg.old-pdxkbd" >> "$LOG"
 fi
+# A retroarch.cfg copied from /data by an earlier build holds RetroArch's own defaults (start = enter): none of the cabinet's buttons match. Start again.
+if [ -f retroarch.cfg ] && grep -q '^input_player1_start = "enter"' retroarch.cfg; then
+    mv retroarch.cfg retroarch.cfg.old-defaults; echo "config: the old retroarch.cfg had RetroArch's default keys, kept as retroarch.cfg.old-defaults" >> "$LOG"
+fi
 # First start: copy THIS box's own RetroArch settings as they are (cat, not cp: the stock PATH has its own cp), then use that copy.
 # The boxes differ, so nothing is shipped: keys, video and sound come from the box itself. retroarch.overrides.cfg is applied on top.
 if [ ! -f retroarch.cfg ]; then
-    for STOCK in /data/retroarch/retroarch.cfg /usr/retroarch/retroarch.cfg /tmp/retroarch.cfg; do
+    # NOT /data/retroarch/retroarch.cfg (= /userdata): that is a file RetroArch saved itself, with RetroArch's defaults (x z enter keys, joypad udev,
+    # tinyalsa): the cabinet's buttons matched none of its binds. The menu's own config has the cabinet layout (device dump, 2026-12-19).
+    for STOCK in /tmp/retroarch.cfg /usr/retroarch/retroarch.cfg; do
         if [ -f "$STOCK" ]; then cat "$STOCK" > retroarch.cfg; echo "config: first start, copied $STOCK" >> "$LOG"; break; fi
     done
     [ -f retroarch.cfg ] || { : > retroarch.cfg; echo "config: no stock config found, RetroArch's own defaults" >> "$LOG"; }
     # the stock RetroArch has a sound driver ours does not contain (tinyalsa): use ALSA in its own thread, the card as the box says
     if grep -q '^audio_driver = "tinyalsa"' retroarch.cfg; then sed -i 's/^audio_driver = "tinyalsa"/audio_driver = "alsathread"/' retroarch.cfg; echo "config: audio_driver tinyalsa -> alsathread" >> "$LOG"; fi
+    # what this RetroArch needs that the stock one does not say: the sound card (an empty one is static), no joypad driver (the
+    # cabinet is a keyboard), the video driver and menu this build has (the stock RetroArch has drm and xmb)
+    sed -i -e 's/^audio_device = .*/audio_device = "hw:0,0"/' -e 's/^input_joypad_driver = .*/input_joypad_driver = "nul"/' \
+           -e 's/^video_driver = "drm"/video_driver = "gl"/' -e 's/^menu_driver = "xmb"/menu_driver = "rgui"/' retroarch.cfg
+    echo "config: audio_device hw:0,0, joypad nul, video gl, menu rgui" >> "$LOG"
 fi
 set -- ./"$BIN_NAME" --config "${GAME_DIR}/retroarch.cfg" --appendconfig "${GAME_DIR}/retroarch.overrides.cfg" --menu
 if [ -e "${GAME_DIR}/debug" ]; then set -- "$@" --verbose; fi
