@@ -10,7 +10,7 @@ done
 L="$GAME_DIR/redirect-probe.log"
 {
 echo "==== probe $(date +%H:%M:%S) (device clock)"
-echo "-- mounts of the redirect:"; grep -E 'retroarch|ra_redirect' /proc/mounts
+echo "-- mounts of the redirect:"; grep -E 'usr/bin/retroarch|ra_redirect' /proc/mounts
 echo "-- /usr/bin/retroarch:"; ls -l /usr/bin/retroarch; head -c 300 /usr/bin/retroarch | head -n 6
 echo "-- /tmp files about retroarch/redirect:"; ls -l /tmp | grep -i -E 'retro|redirect|pandory|\.cfg|roms$'
 echo "-- /tmp/retroarch (the script the stock menu starts):"; ls -l /tmp/retroarch 2>&1; head -n 20 /tmp/retroarch 2>&1
@@ -19,6 +19,11 @@ echo "-- running processes with retro/pandory/game in the name:"; ps | grep -i -
 echo "-- /tmp/ra_redirect_wrapper.sh (first lines):"; head -n 12 /tmp/ra_redirect_wrapper.sh 2>&1
 echo "-- redirect.log (last lines):"; tail -n 12 "$GAME_DIR/redirect.log" 2>&1
 echo "-- /tmp/retroarch.cfg (first lines; it is the config the menu hands over):"; head -n 5 /tmp/retroarch.cfg 2>&1
+echo "-- /tmp/pandory_rom (what the menu last asked to run):"; cat /tmp/pandory_rom 2>&1; echo
+echo "-- /tmp/pandory_root:"; cat /tmp/pandory_root 2>&1; echo
+echo "-- /tmp/pandory.txt (the front end's own log, last 40 lines):"; tail -n 40 /tmp/pandory.txt 2>&1
+echo "-- /tmp/roms:"; ls -l /tmp/roms 2>&1 | head -n 8
+echo "-- /tmp/pandory-options.cfg and /tmp/core-options.cfg exist?:"; ls -l /tmp/pandory-options.cfg /tmp/core-options.cfg 2>&1
 echo "-- free space on the card:"; df -k "$GAME_DIR" 2>&1 | tail -n 1
 } >> "$L" 2>&1
 echo "written to $L"
