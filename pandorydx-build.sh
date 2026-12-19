@@ -621,8 +621,27 @@ with libretro cores built from https://github.com/libretro/libretro-super.
 Install: extract the zip onto the root of the card. This adds pandory/retroarch/ and
 roms_pandory/scripts/retroarch.sh; start "retroarch" from the front end.
 
-What you add yourself: your games and any BIOS files a core needs. Put BIOS files in
-pandory/retroarch/system/ (create it) and choose the games from RetroArch's own file browser.
+Install: delete pandory/retroarch/ and any older retroarch.sh, redirect.sh, redirect_off.sh in roms_pandory/scripts/ on the card, extract the zip onto
+the root of the card (it merges with pandory/ and roms_pandory/), PLAY ONE GAME from the stock menu and quit it, then run "zzzredirect".
+Why a game first: the stock menu writes the settings this RetroArch copies (the box's retroarch config, the core options of all its cores,
+the game it started) only when it starts a game; before that there is nothing to copy (the stock config under /usr is the fallback, the
+core options are copied at the next start).
+Why "zzz": the front end lists the scripts by name, so zzzredirect and zzzredirect_off sit at the end of the list and are easy to find
+at every boot (the redirect lasts until the power is switched off, so it is run again after each boot).
+What it does not do: it does not delete or replace the stock RetroArch and does not touch the stock (pandory) cores in /usr/lib/libretro,
+nor pandory.xml, the keymaps or any file of the box. The redirect only bind-mounts a small wrapper over /usr/bin/retroarch in memory
+(the stock binary stays at /tmp/ra_redirect_stock); a power cycle or "zzzredirect_off" brings the stock one back, and if this RetroArch fails
+to start a game the wrapper starts the stock one instead.
+
+What you add yourself: your games and the BIOS files a core needs.
+- BIOS, firmware and Kickstart files go in roms_pandory/bios/ on the card (the box's own system folder, set in its RetroArch config:
+  /media/usb0/roms_pandory/bios). Amiga (puae): kick33180.A500, kick34005.A500, kick37175.A500, kick37350.A600, kick40063.A600,
+  kick39106.A1200, kick40068.A1200, kick39106.A4000, kick40068.A4000, kick34005.CDTV, kick40060.CD32, kick40060.CD32.ext (the file name
+  the core asks for must match exactly; dump them from your own Amiga). PlayStation: scph5500.bin, scph5501.bin, scph5502.bin.
+  Mega Drive/Mega CD: bios_MD.bin, bios_CD_E.bin / bios_CD_U.bin / bios_CD_J.bin. NES Disk System: disksys.rom. Other cores list their
+  files in their .info file (userdata/retroarch/cores/<core>_libretro.info, lines firmware0_path, ...).
+- Arcade BIOS sets (neogeo.zip, pgm.zip, ...) go in the same folder as the games' zip files (the FBA and MAME cores look in the ROM folder).
+- PlayStation also finds its BIOS in the folder of the game.
 
 First start: the launcher (or the redirect, from the settings the stock menu hands to RetroArch) copies THIS box's own
 RetroArch settings to retroarch.cfg here and uses that copy from then on, so the keys, video and sound of your box are kept, and makes the folders
@@ -659,7 +678,7 @@ core_map.txt ships with "fbalpha2012 = stock": the box's own FBA core (the file 
 it gives the stock's fire buttons (A and B; our newer build of that core gives A and D). Delete that line to use our own build.
 
 Menu: hold 1 (Start) and press 2, or press Start and Select together (1+5; player 2: 2+6), opens and closes the RetroArch menu.
-Quit: hold 1 (Start) and press D (cabinet button 4) ends the game and goes back to the stock menu. Start+Down also tries to quit.
+Quit: hold 1 (Start) and press D (cabinet button 4) ends the game and goes back to the stock menu.
 
 Changing the buttons of one game (a remap): start the game, open the menu (1+2 or 1+5), go to Quick Menu > Controls > Port 1 Controls and
 set each button you want to change (the menu lists RetroPad buttons; your box's retroarch.cfg binds them to the cabinet buttons). Then
