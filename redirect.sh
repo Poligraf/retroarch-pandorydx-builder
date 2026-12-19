@@ -158,6 +158,18 @@ if [ -s "$OURCFG" ]; then CFG="$OURCFG"; fi
 if [ -s "$OURCFG" ] && grep -q '^audio_device = ""' "$OURCFG"; then
     sed -i 's/^audio_device = ""/audio_device = "internal"/' "$OURCFG"; say "config: audio_device was empty (static), set to internal"
 fi
+# The core options of ALL the box's cores (its defaults, in the stock's own format: one file, $TMPD/pandory-options.cfg) are copied to
+# pandory-options.cfg in our folder the first time and used from then on, so every core starts with the box's settings (a 1:1 start).
+# What the player changes in RetroArch's menu is saved in that copy.
+if [ -s "$OURCFG" ]; then
+    if [ ! -f "$GAME_DIR/pandory-options.cfg" ] && [ -s $TMPD/pandory-options.cfg ]; then
+        cat $TMPD/pandory-options.cfg > "$GAME_DIR/pandory-options.cfg" && say "config: first start, copied the box's core options $TMPD/pandory-options.cfg ($(wc -l < "$GAME_DIR/pandory-options.cfg") lines)"
+    fi
+    if [ -s "$GAME_DIR/pandory-options.cfg" ] && ! grep -q "^core_options_path = \"$GAME_DIR/pandory-options.cfg\"" "$OURCFG"; then
+        sed -i -e '/^core_options_path = /d' "$OURCFG"; echo "core_options_path = \"$GAME_DIR/pandory-options.cfg\"" >> "$OURCFG"
+        say "config: core_options_path -> $GAME_DIR/pandory-options.cfg"
+    fi
+fi
 
 # a per-core key layout (layouts/<core>.cfg, named after the core that RUNS) is applied after the overrides
 APPEND="$GAME_DIR/retroarch.overrides.cfg"
@@ -180,6 +192,9 @@ else
     esac
 fi
 export PANDORY_AUTOCREDIT
+# The box's "internal" sound device (the one that follows the volume knob) plays static with 32-bit float samples, which RetroArch
+# picks by default; the stock RetroArch used 16-bit. This makes ours ask for 16-bit samples (device test 2026-12-19).
+PANDORY_ALSA_S16=1; export PANDORY_ALSA_S16
 HOME="$GAME_DIR" "$NEW" ${FS:+--fullscreen} ${VERB:+--verbose} \
     ${CFG:+-c "$CFG"} --appendconfig "$APPEND" \
     -L "$USE_CORE" "$GAME" >> "$GAME_DIR/redirect-ra.log" 2>&1

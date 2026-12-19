@@ -2,7 +2,7 @@
 R="$(cd "$(dirname "$0")" && pwd)/redirect.sh"
 W=$(mktemp -d /tmp/rt.XXXX); cd $W
 mkdir -p game/userdata/retroarch/cores tmp bin; GD=$W/game
-printf '#!/bin/sh\necho "NEW $*" > %s/new.args\necho "rec=$PANDORY_AUTOCREDIT_RECORD force=$PANDORY_AUTOCREDIT" > %s/credit.env\nexit ${NEW_RC:-0}\n' $W $W > $GD/retroarch; chmod 755 $GD/retroarch
+printf '#!/bin/sh\necho "NEW $*" > %s/new.args\necho "rec=$PANDORY_AUTOCREDIT_RECORD force=$PANDORY_AUTOCREDIT" > %s/credit.env\necho "s16=$PANDORY_ALSA_S16" >> %s/credit.env\nexit ${NEW_RC:-0}\n' $W $W $W $W > $GD/retroarch; chmod 755 $GD/retroarch
 echo "x" > $GD/retroarch.overrides.cfg; : > $GD/userdata/retroarch/cores/snes9x_libretro.so
 printf '#!/bin/sh\necho "STOCK $*" > %s/stock.args\n' $W > stockbin; chmod 755 stockbin
 # fake mount/umount: record only
@@ -108,6 +108,11 @@ printf 'input_player1_a = "d"\naudio_driver = "tinyalsa"\ninput_joypad_driver = 
 rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 cmp -s <(grep -v '^audio_driver' tmp/box1.cfg) <(grep -v '^audio_driver' $GD/retroarch.cfg) && ok "first start: the box's config copied" || bad "config not copied"
 grep -q 'audio_driver = "alsathread"' $GD/retroarch.cfg && ok "tinyalsa -> alsathread in our copy" || bad "tinyalsa fix"
+printf 'fbalpha2012_dipswitch_punkshot_Coinage = "x"\nsnes9x_foo = "box"\n' > $W/tmp/pandory-options.cfg; rm -f $GD/pandory-options.cfg $GD/retroarch.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+cmp -s $W/tmp/pandory-options.cfg $GD/pandory-options.cfg && ok "first start: the box's core options copied" || bad "core options not copied"
+grep -qx "core_options_path = \"$GD/pandory-options.cfg\"" $GD/retroarch.cfg && [ "$(grep -c '^core_options_path' $GD/retroarch.cfg)" = 1 ] && ok "core_options_path points at our copy (once)" || bad "core_options_path"
+echo 'snes9x_foo = "changed"' >> $GD/pandory-options.cfg; echo 'x' > $W/tmp/pandory-options.cfg; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -q 'changed' $GD/pandory-options.cfg && [ "$(grep -c '^core_options_path' $GD/retroarch.cfg)" = 1 ] && ok "second start: our options kept, path not duplicated" || bad "options overwritten"
 grep -q -- "-c $GD/retroarch.cfg " new.args && ok "RetroArch is given OUR copy (-c)" || bad "-c not ours"
 # a second start with another box's/game's file: our copy stays, not overwritten
 printf 'input_player1_a = "z"\n' > tmp/box2.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box2.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
@@ -133,6 +138,7 @@ open('$W/tmp/retro_tmp','wb').write(b'\0'*284+b'$W/tmp/game.zip'+b'\0'*100+b'\0'
 PEOF
 t_credit(){ rm -f credit.env; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L $1 $HH; sed -n 's/.*force=//p' credit.env; }
 touch $W/tmp/fbalpha2012_libretro.so $W/tmp/mame2003_libretro.so $W/tmp/fceumm_libretro.so; rm -f $GD/autocredit $GD/nocredit
+t_credit $W/tmp/fbalpha2012_libretro.so >/dev/null; grep -q 's16=1' credit.env && ok "16-bit sound switch is exported to RetroArch" || bad "s16 switch"
 [ "$(t_credit $W/tmp/fbalpha2012_libretro.so)" = 1 ] && ok "auto credit: on for fbalpha2012" || bad "credit fba on"
 [ "$(t_credit $W/tmp/mame2003_libretro.so)" = 1 ] && ok "auto credit: on for mame2003" || bad "credit mame on"
 [ "$(t_credit $W/tmp/fceumm_libretro.so)" = 0 ] && ok "auto credit: off for a console core" || bad "credit console off"

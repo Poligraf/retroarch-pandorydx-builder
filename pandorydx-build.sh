@@ -480,6 +480,7 @@ audio_device = "internal"
 input_joypad_driver = "nul"
 input_menu_toggle_btn = "nul"
 input_menu_toggle_gamepad_combo = "0"
+global_core_options = "true"
 EOF
 }
 
@@ -547,6 +548,7 @@ echo "stack limit: $(ulimit -s), $(grep -E 'MemAvailable|MemFree' /proc/meminfo 
 [ -x /usr/bin/av_config_hp.sh ] && /usr/bin/av_config_hp.sh --set-playback internal >/dev/null 2>&1
 amixer cset name='Playback Path' 'HP' >/dev/null 2>&1
 AUDIODEV=internal; export AUDIODEV
+PANDORY_ALSA_S16=1; export PANDORY_ALSA_S16   # 16-bit samples: "internal" plays static with float (device test)
 HOLD=""; for P in $(fuser /dev/snd/pcmC*p 2>/dev/null); do case "$P" in *[!0-9]*) continue;; esac; HOLD="$HOLD $P($(cat /proc/$P/comm 2>/dev/null))"; done   # BusyBox fuser: no -v
 echo "audio: /tmp/alsa_device.cfg = $(cat /tmp/alsa_device.cfg 2>/dev/null), AUDIODEV=$AUDIODEV, card held by:${HOLD:- nobody}" >> "$LOG"
 echo "network: $(ls /sys/class/net 2>/dev/null | tr '\n' ' ')(RetroAchievements needs eth0 or similar: run load_usbeth.sh first)" >> "$LOG"
@@ -584,6 +586,13 @@ fi
 # every start, not only the first: an empty sound card in our copy is static; "internal" (the stock device) plays
 if grep -q '^audio_device = ""' retroarch.cfg 2>/dev/null; then
     sed -i 's/^audio_device = ""/audio_device = "internal"/' retroarch.cfg; echo "config: audio_device was empty (static), set to internal" >> "$LOG"
+fi
+# The core options of all the box's cores (one file, /tmp/pandory-options.cfg) are copied once and used from then on (a 1:1 start).
+if [ ! -f pandory-options.cfg ] && [ -s /tmp/pandory-options.cfg ]; then
+    cat /tmp/pandory-options.cfg > pandory-options.cfg && echo "config: first start, copied the box's core options /tmp/pandory-options.cfg" >> "$LOG"
+fi
+if [ -s pandory-options.cfg ] && ! grep -q "^core_options_path = \"${GAME_DIR}/pandory-options.cfg\"" retroarch.cfg; then
+    sed -i -e '/^core_options_path = /d' retroarch.cfg; echo "core_options_path = \"${GAME_DIR}/pandory-options.cfg\"" >> retroarch.cfg
 fi
 set -- ./"$BIN_NAME" --config "${GAME_DIR}/retroarch.cfg" --appendconfig "${GAME_DIR}/retroarch.overrides.cfg" --menu
 if [ -e "${GAME_DIR}/debug" ]; then set -- "$@" --verbose; fi
@@ -643,6 +652,11 @@ in core_map.txt turns step 3 off, (4) the stock core. layouts/<core>.cfg is appl
 (layouts/snes9x.cfg = the SNES layout C confirm/A, A Y, B B, D X, E L, F R).
 core_map.txt ships with "fbalpha2012 = stock": the box's own FBA core (the file in /usr/lib/libretro) runs with this RetroArch, because
 it gives the stock's fire buttons (A and B; our newer build of that core gives A and D). Delete that line to use our own build.
+
+Menu: hold 1 (Start) and press 2, or press Start and Select together (1+5; player 2: 2+6), opens and closes the RetroArch menu.
+Core options: the first time, the box's own core options for all its cores (/tmp/pandory-options.cfg, the stock menu's file) are copied to
+pandory-options.cfg in this folder and used from then on, so a core starts with the box's settings. Delete that file to copy them again.
+Sound: RetroArch asks the box's "internal" sound device for 16-bit samples (PANDORY_ALSA_S16=1, set by the scripts); 32-bit float played static.
 
 Coins (arcade games): the cabinet has no Select/coin button, so with the redirect on, Start also inserts the coin and then starts, as the
 stock RetroArch does, for the arcade cores (FBA, MAME). Press Start once: after about a tenth of a second a coin goes in, then Start.
