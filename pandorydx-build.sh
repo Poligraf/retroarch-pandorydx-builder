@@ -452,17 +452,17 @@ rewind_buffer_size_step = "1"
 cheevos_enable = "true"
 cheevos_hardcore_mode_enable = "false"
 # Hotkeys, on the keyboard like the rest of the box's input (the box's own keys and drivers are not touched):
-# hold 1 (Start) and press 2 = RetroArch menu, A quicksave, B quickload, C rewind (hold), D toggle cheats, E/F save slot -/+.
-# Quit RetroArch from its menu (Quit). Escape is off.
+# hold 1 (Start) and press 2 = RetroArch menu, A quicksave, B quickload, C rewind (hold), D QUIT, E/F save slot -/+.
+# Cheats are switched in the menu (the cheat hotkey is off). Escape is off.
 input_enable_hotkey = "num1"
 input_menu_toggle = "num2"
 input_save_state = "a"
 input_load_state = "b"
 input_rewind = "c"
-input_cheat_toggle = "d"
+input_exit_emulator = "d"
+input_cheat_toggle = "nul"
 input_state_slot_decrease = "e"
 input_state_slot_increase = "f"
-input_exit_emulator = "down"   # hold 1 (the hotkey key) + Down = quit, RetroArch's own hotkey; the Start+Down chord in the code is the second way
 # No on-screen FPS or statistics (the stock menu's config switched them on).
 fps_show = "false"
 statistics_show = "false"
@@ -634,7 +634,7 @@ Controls
   on (boxes differ, nothing is shipped). The snes9x core with the redirect uses the SNES layout in layouts/snes9x.cfg
   (C confirm, A run, B pass, D shoot, E L, F R). No joystick driver of ours is used: the box's keyboard input works as in the stock RetroArch.
   Hotkeys (keyboard): hold 1 and press 2: open/close the RetroArch menu (quit from its menu).
-  Hold 1 and press: A = quicksave, B = quickload, C = rewind (keep holding it), D = cheats on/off,
+  Hold 1 and press: A = quicksave, B = quickload, C = rewind (keep holding it), D = quit the game (cheats are in the menu),
   E = previous save slot, F = next save slot. (Rewind is on, with RetroFW's settings: one snapshot every 6 frames, 1 MiB buffer.)
   While 1 is held RetroArch keeps the game's buttons back after a moment, so a normal press of 1 reaches the game as Start.
   (Not tried on the device with this build.)
@@ -659,7 +659,7 @@ core_map.txt ships with "fbalpha2012 = stock": the box's own FBA core (the file 
 it gives the stock's fire buttons (A and B; our newer build of that core gives A and D). Delete that line to use our own build.
 
 Menu: hold 1 (Start) and press 2, or press Start and Select together (1+5; player 2: 2+6), opens and closes the RetroArch menu.
-Quit: Start+Down (1 and Down; player 2: 2 and PageDown) ends the game and goes back to the stock menu.
+Quit: hold 1 (Start) and press D (cabinet button 4) ends the game and goes back to the stock menu. Start+Down also tries to quit.
 
 Changing the buttons of one game (a remap): start the game, open the menu (1+2 or 1+5), go to Quick Menu > Controls > Port 1 Controls and
 set each button you want to change (the menu lists RetroPad buttons; your box's retroarch.cfg binds them to the cabinet buttons). Then
