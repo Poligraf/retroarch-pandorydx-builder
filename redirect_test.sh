@@ -114,6 +114,19 @@ grep -qx "core_options_path = \"$GD/pandory-options.cfg\"" $GD/retroarch.cfg && 
 echo 'snes9x_foo = "changed"' >> $GD/pandory-options.cfg; echo 'x' > $W/tmp/pandory-options.cfg; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -q 'changed' $GD/pandory-options.cfg && [ "$(grep -c '^core_options_path' $GD/retroarch.cfg)" = 1 ] && ok "second start: our options kept, path not duplicated" || bad "options overwritten"
 grep -qx "input_remapping_directory = \"$GD/remaps\"" $GD/retroarch.cfg && [ "$(grep -c '^input_remapping_directory' $GD/retroarch.cfg)" = 1 ] && [ -d $GD/remaps ] && ok "remaps saved in our folder (once)" || bad "remap directory"
+# remaps pre-filled from pandory.xml + keymaps (they sit beside the RetroArch folder: $W/pandory.xml, $W/keymaps)
+touch $W/tmp/game.zip; python3 -I -c "open('$W/tmp/retro_tmp','wb').write(b'\0'*284+b'$W/tmp/game.zip'+b'\0'*100+b'\0'*40)"
+: > $GD/userdata/retroarch/cores/snes9x_libretro.so
+mkdir -p $W/keymaps; echo 'input_player1_btn_b = "9"' > $W/keymaps/kk.rmp; echo 'input_player1_btn_b = "1"' > $W/keymaps/emu.rmp
+printf '<emulators>\n<emulator suffix="X" folder="x" core="snes9x" keymap="emu" />\n</emulators>\n<roms>\n<rom name="other.zip" keymap="zz" />\n</roms>\n' > $W/pandory.xml
+rm -rf $GD/remaps; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+[ "$(cat $GD/remaps/snes9x/snes9x.rmp 2>/dev/null)" = 'input_player1_btn_b = "1"' ] && ok "remap: the emulator's keymap becomes the core remap" || bad "emulator keymap"
+printf '<roms>\n<rom name="game.zip" keymap="kk" core="x"/>\n</roms>\n<emulators>\n<emulator core="snes9x" keymap="emu" />\n</emulators>\n' > $W/pandory.xml
+rm -rf $GD/remaps; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+[ "$(cat $GD/remaps/snes9x/game.rmp 2>/dev/null)" = 'input_player1_btn_b = "9"' ] && [ ! -e $GD/remaps/snes9x/snes9x.rmp ] && ok "remap: the game's own keymap wins and becomes a game remap" || bad "rom keymap"
+echo 'edited by the player' > $GD/remaps/snes9x/game.rmp; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+[ "$(cat $GD/remaps/snes9x/game.rmp)" = 'edited by the player' ] && ok "remap: a file the player edited is never overwritten" || bad "remap overwritten"
+rm -rf $GD/remaps $W/pandory.xml; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH; [ -z "$(ls $GD/remaps/snes9x 2>/dev/null)" ] && ok "remap: no pandory.xml, nothing copied" || bad "no xml"
 grep -q -- "-c $GD/retroarch.cfg " new.args && ok "RetroArch is given OUR copy (-c)" || bad "-c not ours"
 # a second start with another box's/game's file: our copy stays, not overwritten
 printf 'input_player1_a = "z"\n' > tmp/box2.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box2.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH

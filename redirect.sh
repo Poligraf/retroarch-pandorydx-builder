@@ -181,6 +181,28 @@ fi
 APPEND="$GAME_DIR/retroarch.overrides.cfg"
 if [ -f "$GAME_DIR/layouts/$USE_BASE.cfg" ]; then APPEND="$APPEND|$GAME_DIR/layouts/$USE_BASE.cfg"; say "layout: layouts/$USE_BASE.cfg"; fi
 
+# Pre-fill the button remaps from the stock front end's own files: pandory.xml says which keymap a game (<rom name="mk.zip" keymap="mamemk">)
+# or an emulator (<emulator core="stella2014" keymap="atari2600">) uses, and pandory/keymaps/<keymap>.rmp is the layout. The layout is copied
+# to remaps/<core name>/<game>.rmp (a game remap; an emulator's keymap becomes the core remap <core name>.rmp) unless that file exists, so
+# what the player saved in the menu is never overwritten. Nothing is copied when pandory.xml or the keymap is missing.
+PXML="$GAME_DIR/../pandory.xml"; PKM="$GAME_DIR/../keymaps"
+if [ -n "$GAME" ] && [ -f "$PXML" ] && [ -d "$PKM" ]; then
+    CNAME=$(sed -n 's/^corename = "\(.*\)"/\1/p' "$GAME_DIR/userdata/retroarch/cores/${USE_BASE}_libretro.info" 2>/dev/null | head -1)
+    [ -n "$CNAME" ] || CNAME="$USE_BASE"
+    GB="$(basename "$GAME")"; GN="${GB%.*}"
+    KMAP=$(grep -F "<rom " "$PXML" | grep -F "name=\"$GB\"" | sed -n 's/.*keymap="\([^"]*\)".*/\1/p' | head -1)
+    KDEST="$GAME_DIR/remaps/$CNAME/$GN.rmp"
+    if [ -z "$KMAP" ]; then
+        KMAP=$(grep -F "<emulator " "$PXML" | grep -F "core=\"$USE_BASE\"" | sed -n 's/.*keymap="\([^"]*\)".*/\1/p' | head -1)
+        KDEST="$GAME_DIR/remaps/$CNAME/$CNAME.rmp"
+    fi
+    if [ -n "$KMAP" ] && [ -f "$PKM/$KMAP.rmp" ]; then
+        if [ -e "$KDEST" ]; then say "remap: $KDEST exists, kept (keymap $KMAP not copied)"
+        else mkdir -p "$(dirname "$KDEST")" && cat "$PKM/$KMAP.rmp" > "$KDEST" && say "remap: keymap $KMAP -> $KDEST"; fi
+    elif [ -n "$KMAP" ]; then say "remap: pandory.xml names keymap $KMAP but $PKM/$KMAP.rmp is missing"
+    fi
+fi
+
 say "game=$GAME core=$USE_CORE (asked for: $CORE) config=$CFG"
 set -- "$@"   # the original arguments stay in "$@" for the fallback
 T0=$(date +%s)
