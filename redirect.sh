@@ -170,6 +170,12 @@ if [ -s "$OURCFG" ]; then
         say "config: core_options_path -> $GAME_DIR/pandory-options.cfg"
     fi
 fi
+# Button remaps (RetroArch menu > Quick Menu > Controls > Save Remap File) go to remaps/ in our folder: the stock menu empties /tmp/remappings
+# at every start, so a remap saved there would be lost. A remap file in remaps/ is loaded by itself (see README.txt).
+if [ -s "$OURCFG" ] && ! grep -q "^input_remapping_directory = \"$GAME_DIR/remaps\"" "$OURCFG"; then
+    mkdir -p "$GAME_DIR/remaps"; sed -i -e '/^input_remapping_directory = /d' "$OURCFG"; echo "input_remapping_directory = \"$GAME_DIR/remaps\"" >> "$OURCFG"
+    say "config: input_remapping_directory -> $GAME_DIR/remaps"
+fi
 
 # a per-core key layout (layouts/<core>.cfg, named after the core that RUNS) is applied after the overrides
 APPEND="$GAME_DIR/retroarch.overrides.cfg"

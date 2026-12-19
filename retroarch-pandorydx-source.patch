@@ -243,7 +243,7 @@ index 0000000..ef6b2f2
 +   "pdxkbd",
 +};
 diff --git a/input/input_driver.c b/input/input_driver.c
-index beba85e..1169305 100644
+index beba85e..8a23140 100644
 --- a/input/input_driver.c
 +++ b/input/input_driver.c
 @@ -28,8 +28,11 @@
@@ -268,7 +268,7 @@ index beba85e..1169305 100644
  #if defined(__linux) && !defined(ANDROID)
     &linuxraw_joypad,
  #endif
-@@ -702,6 +708,17 @@ unsigned input_driver_lightgun_id_convert(unsigned id)
+@@ -702,6 +708,27 @@ unsigned input_driver_lightgun_id_convert(unsigned id)
  }
  
  
@@ -276,6 +276,16 @@ index beba85e..1169305 100644
 +static bool pdx_chord_edge = false;
 +
 +/* true once per Start+Select press (see input_driver_poll) */
++static bool pdx_quit_prev = false;
++static bool pdx_quit_edge = false;
++
++bool pandorydx_quit_chord(void)
++{
++   bool e = pdx_quit_edge;
++   pdx_quit_edge = false;
++   return e;
++}
++
 +bool pandorydx_menu_chord(void)
 +{
 +   bool e = pdx_chord_edge;
@@ -286,7 +296,7 @@ index beba85e..1169305 100644
  bool input_driver_button_combo(
        unsigned mode,
        retro_time_t current_time,
-@@ -6013,6 +6030,39 @@ static void input_keys_pressed(
+@@ -6013,6 +6040,39 @@ static void input_keys_pressed(
        input_st->input_hotkey_block_counter = 0;
  }
  
@@ -326,18 +336,31 @@ index beba85e..1169305 100644
  void input_driver_poll(void)
  {
     size_t i, j;
-@@ -6477,6 +6527,46 @@ void input_driver_poll(void)
+@@ -6477,6 +6537,59 @@ void input_driver_poll(void)
     if (BSV_MOVIE_IS_PLAYBACK_ON())
        bsv_movie_poll(input_st);
  #endif
 +   {
 +      /* pandorydx: Start+Select (1+5, or 2+6 for player 2) also opens and closes the menu, besides the 1+2 hotkey */
-+      bool chord = false;
++      bool chord = false, quit = false;
 +      unsigned p;
 +      for (p = 0; p < 2 && p < max_users; p++)
-+         if (   input_state_internal(input_st, settings, p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START)  != 0
-+             && input_state_internal(input_st, settings, p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_SELECT) != 0)
++      {
++         bool st = input_state_internal(input_st, settings, p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START) != 0;
++         if (st && input_state_internal(input_st, settings, p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_SELECT) != 0)
 +            chord = true;
++         /* Start+Down quits the game (back to the stock menu) */
++         if (st && input_state_internal(input_st, settings, p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_DOWN) != 0)
++            quit = true;
++      }
++      if (quit && !pdx_quit_prev)
++      {
++         pdx_quit_edge = true;
++         pdx_credit_cancel(&pdx_credit[0]);
++         pdx_credit_cancel(&pdx_credit[1]);
++         pdx_credit[0].was_down = pdx_credit[1].was_down = true;
++      }
++      pdx_quit_prev = quit;
 +      if (chord && !pdx_chord_prev)
 +      {
 +         pdx_chord_edge = true;
@@ -373,7 +396,7 @@ index beba85e..1169305 100644
  }
  
  int16_t input_driver_state_wrapper(unsigned port, unsigned device,
-@@ -6494,6 +6584,26 @@ int16_t input_driver_state_wrapper(unsigned port, unsigned device,
+@@ -6494,6 +6607,26 @@ int16_t input_driver_state_wrapper(unsigned port, unsigned device,
     /* Read input state */
     result = input_state_internal(input_st, settings, port, device, idx, id);
  
@@ -401,19 +424,20 @@ index beba85e..1169305 100644
      * this 'virtual' (core) port */
     if (     (device == RETRO_DEVICE_ANALOG)
 diff --git a/input/input_driver.h b/input/input_driver.h
-index 3b54a0f..4b0916a 100644
+index 3b54a0f..e2d7e4f 100644
 --- a/input/input_driver.h
 +++ b/input/input_driver.h
-@@ -995,6 +995,8 @@ unsigned input_driver_lightgun_id_convert(unsigned id);
+@@ -995,6 +995,9 @@ unsigned input_driver_lightgun_id_convert(unsigned id);
  
  bool input_driver_pointer_is_offscreen(int16_t x, int16_t y);
  
 +bool pandorydx_menu_chord(void);
++bool pandorydx_quit_chord(void);
 +
  bool input_driver_button_combo(
        unsigned mode,
        retro_time_t current_time,
-@@ -1206,6 +1208,9 @@ extern input_driver_t input_test;
+@@ -1206,6 +1209,9 @@ extern input_driver_t input_test;
  
  extern input_device_driver_t dinput_joypad;
  extern input_device_driver_t linuxraw_joypad;
@@ -486,15 +510,17 @@ index 0000000..12d285b
 +
 +#endif
 diff --git a/runloop.c b/runloop.c
-index 679517b..066e03b 100644
+index 679517b..7969953 100644
 --- a/runloop.c
 +++ b/runloop.c
-@@ -5651,6 +5651,8 @@ static enum runloop_state_enum runloop_check_state(
+@@ -5651,6 +5651,10 @@ static enum runloop_state_enum runloop_check_state(
                 current_time,
                 &last_input))
        BIT256_SET(current_bits, RARCH_MENU_TOGGLE);
 +   if (pandorydx_menu_chord())   /* pandorydx: Start+Select */
 +      BIT256_SET(current_bits, RARCH_MENU_TOGGLE);
++   if (pandorydx_quit_chord())   /* pandorydx: Start+Down quits */
++      BIT256_SET(current_bits, RARCH_QUIT_KEY);
  
     if (menu_st->input_driver_flushing_input > 0)
     {

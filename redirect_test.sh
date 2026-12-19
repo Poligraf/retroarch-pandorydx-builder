@@ -106,13 +106,14 @@ sed 's/supported_extensions/supported_extensionz/' wrapper.sh > wm3.sh; rm -f ne
 rm -f $GD/core_map.txt $GD/retroarch.cfg $GD/retroarch.cfg.old-pdxkbd; rm -f $CD/snes9x2002_libretro.so
 printf 'input_player1_a = "d"\naudio_driver = "tinyalsa"\ninput_joypad_driver = "nul"\n' > tmp/box1.cfg
 rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
-cmp -s <(grep -v '^audio_driver' tmp/box1.cfg) <(grep -v '^audio_driver' $GD/retroarch.cfg) && ok "first start: the box's config copied" || bad "config not copied"
+cmp -s <(grep -v '^audio_driver\|^input_remapping_directory\|^core_options_path' tmp/box1.cfg) <(grep -v '^audio_driver\|^input_remapping_directory\|^core_options_path' $GD/retroarch.cfg) && ok "first start: the box's config copied" || bad "config not copied"
 grep -q 'audio_driver = "alsathread"' $GD/retroarch.cfg && ok "tinyalsa -> alsathread in our copy" || bad "tinyalsa fix"
 printf 'fbalpha2012_dipswitch_punkshot_Coinage = "x"\nsnes9x_foo = "box"\n' > $W/tmp/pandory-options.cfg; rm -f $GD/pandory-options.cfg $GD/retroarch.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 cmp -s $W/tmp/pandory-options.cfg $GD/pandory-options.cfg && ok "first start: the box's core options copied" || bad "core options not copied"
 grep -qx "core_options_path = \"$GD/pandory-options.cfg\"" $GD/retroarch.cfg && [ "$(grep -c '^core_options_path' $GD/retroarch.cfg)" = 1 ] && ok "core_options_path points at our copy (once)" || bad "core_options_path"
 echo 'snes9x_foo = "changed"' >> $GD/pandory-options.cfg; echo 'x' > $W/tmp/pandory-options.cfg; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -q 'changed' $GD/pandory-options.cfg && [ "$(grep -c '^core_options_path' $GD/retroarch.cfg)" = 1 ] && ok "second start: our options kept, path not duplicated" || bad "options overwritten"
+grep -qx "input_remapping_directory = \"$GD/remaps\"" $GD/retroarch.cfg && [ "$(grep -c '^input_remapping_directory' $GD/retroarch.cfg)" = 1 ] && [ -d $GD/remaps ] && ok "remaps saved in our folder (once)" || bad "remap directory"
 grep -q -- "-c $GD/retroarch.cfg " new.args && ok "RetroArch is given OUR copy (-c)" || bad "-c not ours"
 # a second start with another box's/game's file: our copy stays, not overwritten
 printf 'input_player1_a = "z"\n' > tmp/box2.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box2.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH

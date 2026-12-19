@@ -594,6 +594,10 @@ fi
 if [ -s pandory-options.cfg ] && ! grep -q "^core_options_path = \"${GAME_DIR}/pandory-options.cfg\"" retroarch.cfg; then
     sed -i -e '/^core_options_path = /d' retroarch.cfg; echo "core_options_path = \"${GAME_DIR}/pandory-options.cfg\"" >> retroarch.cfg
 fi
+# Button remaps are saved in remaps/ here (the stock menu empties /tmp/remappings at every start).
+if ! grep -q "^input_remapping_directory = \"${GAME_DIR}/remaps\"" retroarch.cfg; then
+    mkdir -p remaps; sed -i -e '/^input_remapping_directory = /d' retroarch.cfg; echo "input_remapping_directory = \"${GAME_DIR}/remaps\"" >> retroarch.cfg
+fi
 set -- ./"$BIN_NAME" --config "${GAME_DIR}/retroarch.cfg" --appendconfig "${GAME_DIR}/retroarch.overrides.cfg" --menu
 if [ -e "${GAME_DIR}/debug" ]; then set -- "$@" --verbose; fi
 HOME="$GAME_DIR" \
@@ -654,6 +658,16 @@ core_map.txt ships with "fbalpha2012 = stock": the box's own FBA core (the file 
 it gives the stock's fire buttons (A and B; our newer build of that core gives A and D). Delete that line to use our own build.
 
 Menu: hold 1 (Start) and press 2, or press Start and Select together (1+5; player 2: 2+6), opens and closes the RetroArch menu.
+Quit: Start+Down (1 and Down; player 2: 2 and PageDown) ends the game and goes back to the stock menu.
+
+Changing the buttons of one game (a remap): start the game, open the menu (1+2 or 1+5), Quick Menu > Controls > Port 1 Controls, change the
+button you want (the menu lists the RetroPad buttons: B = cabinet 1, Y = 2, A = 4, X = 3 ... as your box's retroarch.cfg binds them), then
+Quick Menu > Controls > Manage Remap Files > Save Game Remap File (or "Save Core Remap File" for every game of that core, or
+"Save Content Directory Remap File"). The file is written to pandory/retroarch/remaps/<core name>/ and loaded by itself the next time
+that game starts. Delete the file to go back. The stock menu's own layouts (pandory/keymaps/*.rmp, chosen per game by keymap="..." in
+pandory.xml, for example mamemk.rmp for Mortal Kombat) are NOT applied by this RetroArch: copy one of them, renamed to the game's name
+(for example mk.rmp), into pandory/retroarch/remaps/<core name>/ (the folder name shows after you save any remap once). They use the same
+button numbers as RetroArch's remap files, but this is untested here: if a copied file does nothing, use the menu steps above instead.
 Core options: the first time, the box's own core options for all its cores (/tmp/pandory-options.cfg, the stock menu's file) are copied to
 pandory-options.cfg in this folder and used from then on, so a core starts with the box's settings. Delete that file to copy them again.
 Sound: RetroArch asks the box's "internal" sound device for 16-bit samples (PANDORY_ALSA_S16=1, set by the scripts); 32-bit float played static.
