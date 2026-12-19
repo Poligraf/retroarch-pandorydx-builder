@@ -203,6 +203,16 @@ if [ -n "$GAME" ] && [ -f "$PXML" ] && [ -d "$PKM" ]; then
     fi
 fi
 
+# Free play: the cabinet runs on free play in the stock menu, but a core's own "Free play" option (the Neo Geo games have it, default off)
+# is off in the copied options, so those games wait for a coin that only a Select button could give. The first time a game with that
+# option is started, it is switched on in pandory-options.cfg; the game is then noted in freeplay.done, so a later change in the menu stays.
+if [ -n "$GAME" ] && [ -s "$GAME_DIR/pandory-options.cfg" ]; then
+    FPN="$(basename "$GAME")"; FPN="${FPN%.*}"; FPK="${USE_BASE}_dipswitch_${FPN}_Free_play"
+    if grep -q "^$FPK = " "$GAME_DIR/pandory-options.cfg" && ! grep -qx "$FPK" "$GAME_DIR/freeplay.done" 2>/dev/null; then
+        sed -i "s|^$FPK = .*|$FPK = \"On\"|" "$GAME_DIR/pandory-options.cfg" && echo "$FPK" >> "$GAME_DIR/freeplay.done" && say "free play: $FPK set to On (first start of this game)"
+    fi
+fi
+
 say "game=$GAME core=$USE_CORE (asked for: $CORE) config=$CFG"
 set -- "$@"   # the original arguments stay in "$@" for the fallback
 T0=$(date +%s)

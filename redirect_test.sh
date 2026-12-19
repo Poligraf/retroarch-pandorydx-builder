@@ -128,6 +128,12 @@ rm -rf $GD/remaps; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes
 echo 'edited by the player' > $GD/remaps/snes9x/game.rmp; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 [ "$(cat $GD/remaps/snes9x/game.rmp)" = 'edited by the player' ] && ok "remap: a file the player edited is never overwritten" || bad "remap overwritten"
 rm -rf $GD/remaps $W/pandory.xml; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH; [ -z "$(ls $GD/remaps/snes9x 2>/dev/null)" ] && ok "remap: no pandory.xml, nothing copied" || bad "no xml"
+# free play: switched on once per game that has the option, then left alone
+printf 'snes9x_dipswitch_game_Free_play = "(Default) Off"\nsnes9x_dipswitch_other_Free_play = "(Default) Off"\n' >> $GD/pandory-options.cfg; rm -f $GD/freeplay.done
+sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -qx 'snes9x_dipswitch_game_Free_play = "On"' $GD/pandory-options.cfg && grep -qx 'snes9x_dipswitch_other_Free_play = "(Default) Off"' $GD/pandory-options.cfg && ok "free play: on for the started game only" || bad "free play on"
+sed -i 's|^snes9x_dipswitch_game_Free_play = .*|snes9x_dipswitch_game_Free_play = "Off"|' $GD/pandory-options.cfg; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -qx 'snes9x_dipswitch_game_Free_play = "Off"' $GD/pandory-options.cfg && ok "free play: the player's later choice is kept" || bad "free play overwritten"
 grep -q -- "-c $GD/retroarch.cfg " new.args && ok "RetroArch is given OUR copy (-c)" || bad "-c not ours"
 # a second start with another box's/game's file: our copy stays, not overwritten
 printf 'input_player1_a = "z"\n' > tmp/box2.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box2.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
