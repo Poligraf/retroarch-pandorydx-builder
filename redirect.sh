@@ -167,12 +167,19 @@ say "game=$GAME core=$USE_CORE (asked for: $CORE) config=$CFG"
 set -- "$@"   # the original arguments stay in "$@" for the fallback
 T0=$(date +%s)
 [ -e "$GAME_DIR/debug" ] && VERB=1   # an empty file named debug in the RetroArch folder: verbose log in redirect-ra.log
-# Auto credit, as in the stock RetroArch: Start also inserts the coin (the cabinet has no Select). The stock menu's record says whether the
-# game wants it (byte 552 of /tmp/retro_tmp); a file in this folder overrides it: "autocredit" = on, "nocredit" = off. RetroArch logs its choice.
+# Start also inserts the coin, as the stock RetroArch does for arcade games (its strings: "slot_%d coin++", "start coin"; the cabinet has no
+# Select/coin button and runs on freeplay). On for the arcade cores, off for the others (Select means something there). Files in this folder
+# override it: "autocredit" = always on, "nocredit" = always off. RetroArch logs its choice ("[pandorydx] auto credit: ...").
 unset PANDORY_AUTOCREDIT PANDORY_AUTOCREDIT_RECORD
-if [ -e "$GAME_DIR/nocredit" ]; then PANDORY_AUTOCREDIT=0; export PANDORY_AUTOCREDIT; say "auto credit: off (the nocredit file)"
-elif [ -e "$GAME_DIR/autocredit" ]; then PANDORY_AUTOCREDIT=1; export PANDORY_AUTOCREDIT; say "auto credit: on (the autocredit file)"
-else PANDORY_AUTOCREDIT_RECORD="$TMPD/retro_tmp"; export PANDORY_AUTOCREDIT_RECORD; say "auto credit: as the menu record says (byte 552 of $TMPD/retro_tmp)"; fi
+if [ -e "$GAME_DIR/nocredit" ]; then PANDORY_AUTOCREDIT=0; say "auto credit: off (the nocredit file)"
+elif [ -e "$GAME_DIR/autocredit" ]; then PANDORY_AUTOCREDIT=1; say "auto credit: on (the autocredit file)"
+else
+    case "$USE_BASE" in
+        fba*|fbneo*|mame*) PANDORY_AUTOCREDIT=1; say "auto credit: on (arcade core $USE_BASE)" ;;
+        *) PANDORY_AUTOCREDIT=0; say "auto credit: off (core $USE_BASE is not an arcade core)" ;;
+    esac
+fi
+export PANDORY_AUTOCREDIT
 HOME="$GAME_DIR" "$NEW" ${FS:+--fullscreen} ${VERB:+--verbose} \
     ${CFG:+-c "$CFG"} --appendconfig "$APPEND" \
     -L "$USE_CORE" "$GAME" >> "$GAME_DIR/redirect-ra.log" 2>&1

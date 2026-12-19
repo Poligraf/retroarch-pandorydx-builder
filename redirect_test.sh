@@ -127,14 +127,18 @@ sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 printf 'audio_device = ""\ninput_player1_a = "d"\n' > $GD/retroarch.cfg
 sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -q '^audio_device = "internal"' $GD/retroarch.cfg && grep -q 'input_player1_a = "d"' $GD/retroarch.cfg && ok "existing copy: empty audio_device -> internal at every start" || bad "audio not healed"
-# auto credit: the record is named by default, files in the folder force it on or off
-rm -f credit.env; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
-grep -q "^rec=$W/tmp/retro_tmp force=$" credit.env && ok "auto credit: the menu record is named" || { bad "credit record"; cat credit.env; }
-touch $GD/autocredit; rm -f credit.env; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
-grep -q "^rec= force=1$" credit.env && ok "auto credit: autocredit file forces it on" || { bad "credit force on"; cat credit.env; }
-touch $GD/nocredit; rm -f credit.env; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
-grep -q "^rec= force=0$" credit.env && ok "auto credit: nocredit file wins and forces it off" || { bad "credit force off"; cat credit.env; }
-rm -f $GD/autocredit $GD/nocredit
+# auto credit: on for the arcade cores, off for the others; files in the folder force it either way
+touch tmp/game.zip; rm -f tmp/pandory_rom; python3 - <<PEOF
+open('$W/tmp/retro_tmp','wb').write(b'\0'*284+b'$W/tmp/game.zip'+b'\0'*100+b'\0'*40)
+PEOF
+t_credit(){ rm -f credit.env; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L $1 $HH; sed -n 's/.*force=//p' credit.env; }
+touch $W/tmp/fbalpha2012_libretro.so $W/tmp/mame2003_libretro.so $W/tmp/fceumm_libretro.so; rm -f $GD/autocredit $GD/nocredit
+[ "$(t_credit $W/tmp/fbalpha2012_libretro.so)" = 1 ] && ok "auto credit: on for fbalpha2012" || bad "credit fba on"
+[ "$(t_credit $W/tmp/mame2003_libretro.so)" = 1 ] && ok "auto credit: on for mame2003" || bad "credit mame on"
+[ "$(t_credit $W/tmp/fceumm_libretro.so)" = 0 ] && ok "auto credit: off for a console core" || bad "credit console off"
+touch $GD/nocredit; [ "$(t_credit $W/tmp/fbalpha2012_libretro.so)" = 0 ] && ok "auto credit: nocredit wins on an arcade core" || bad "credit nocredit"
+rm -f $GD/nocredit; touch $GD/autocredit; [ "$(t_credit $W/tmp/fceumm_libretro.so)" = 1 ] && ok "auto credit: autocredit forces it on a console core" || bad "credit autocredit"
+rm -f $GD/autocredit
 # "name = stock" in core_map.txt keeps the menu's own core even though we have one of the same name
 touch $W/tmp/stockname_libretro.so; : > $GD/userdata/retroarch/cores/stockname_libretro.so; echo "stockname = stock" > $GD/core_map.txt
 rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box3.cfg -L $W/tmp/stockname_libretro.so $HH

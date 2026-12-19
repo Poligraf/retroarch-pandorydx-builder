@@ -512,6 +512,10 @@ cat <<'EOF'
 # .info files), in the order of core_priority.txt (first = preferred). Zip/7z games keep the core the menu asked for.
 # Put  auto = off  on its own line to turn that off.
 # Key layouts: layouts/<core>.cfg is applied when that core runs (layouts/snes9x.cfg = the ISSD layout).
+# "name = stock" keeps the core the stock menu asked for (the box's own file in /usr/lib/libretro) and runs it with this RetroArch.
+# The box's FBA core has the stock's fire buttons (A and B); our newer build of the same core has A and D (device test, 2026-12-19).
+# Delete the line to use our own build of it.
+fbalpha2012 = stock
 EOF
 }
 
@@ -637,6 +641,13 @@ the stock menu asked for, (3) a core of ours picked from the game's file extensi
 core_priority.txt), so a core you add is used without editing anything; zip/7z games keep the menu's core, and "auto = off"
 in core_map.txt turns step 3 off, (4) the stock core. layouts/<core>.cfg is applied when that core runs
 (layouts/snes9x.cfg = the SNES layout C confirm/A, A Y, B B, D X, E L, F R).
+core_map.txt ships with "fbalpha2012 = stock": the box's own FBA core (the file in /usr/lib/libretro) runs with this RetroArch, because
+it gives the stock's fire buttons (A and B; our newer build of that core gives A and D). Delete that line to use our own build.
+
+Coins (arcade games): the cabinet has no Select/coin button, so with the redirect on, Start also inserts the coin and then starts, as the
+stock RetroArch does, for the arcade cores (FBA, MAME). Press Start once: after about a tenth of a second a coin goes in, then Start.
+Holding 1 and pressing 2 opens the menu and puts no coin in. Two empty files in this folder override it: "autocredit" = always on
+(any core), "nocredit" = always off. redirect-ra.log has the line "[pandorydx] auto credit: on/off (...)".
 
 Volume: RetroArch's volume is whatever the box's settings say (audio_volume in retroarch.cfg); the launcher logs the mixer level.
 
