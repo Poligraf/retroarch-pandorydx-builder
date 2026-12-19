@@ -161,7 +161,7 @@ build_retroarch() {
 	cp "$HERE/Makefile.pandorydx" "$d/"
 	if [ -f "$HERE/retroarch-pandorydx-source.patch" ]; then
 		git -C "$d" apply "$HERE/retroarch-pandorydx-source.patch" || die "retroarch-pandorydx-source.patch does not apply to RetroArch $RA_REF (a newer RetroArch moved the code: the patch needs a look)"
-		note "retroarch: applied retroarch-pandorydx-source.patch (keyboard-as-joystick driver pdxkbd, volume starts at -22 dB)"
+		note "retroarch: applied retroarch-pandorydx-source.patch (Start inserts the coin for arcade games, Start+Select opens the menu, 16-bit sound switch for the box's "internal" device)"
 	fi
 	local extra=""
 	if [ "$HOST_TEST" = 1 ]; then extra="HOST_CHECK=1 HAVE_NEON=0 HAVE_FLOATHARD=0"; fi
