@@ -243,7 +243,7 @@ index 0000000..ef6b2f2
 +   "pdxkbd",
 +};
 diff --git a/input/input_driver.c b/input/input_driver.c
-index beba85e..8a23140 100644
+index beba85e..ba2ec0c 100644
 --- a/input/input_driver.c
 +++ b/input/input_driver.c
 @@ -28,8 +28,11 @@
@@ -336,7 +336,7 @@ index beba85e..8a23140 100644
  void input_driver_poll(void)
  {
     size_t i, j;
-@@ -6477,6 +6537,59 @@ void input_driver_poll(void)
+@@ -6477,6 +6537,63 @@ void input_driver_poll(void)
     if (BSV_MOVIE_IS_PLAYBACK_ON())
        bsv_movie_poll(input_st);
  #endif
@@ -344,6 +344,9 @@ index beba85e..8a23140 100644
 +      /* pandorydx: Start+Select (1+5, or 2+6 for player 2) also opens and closes the menu, besides the 1+2 hotkey */
 +      bool chord = false, quit = false;
 +      unsigned p;
++      /* holding Start (the hotkey-enable key) blocks game input after a few frames: read the keys as if it did not */
++      uint16_t pdx_saved_flags = input_st->flags;
++      input_st->flags &= ~INP_FLAG_BLOCK_LIBRETRO_INPUT;
 +      for (p = 0; p < 2 && p < max_users; p++)
 +      {
 +         bool st = input_state_internal(input_st, settings, p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START) != 0;
@@ -353,6 +356,7 @@ index beba85e..8a23140 100644
 +         if (st && input_state_internal(input_st, settings, p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_DOWN) != 0)
 +            quit = true;
 +      }
++      input_st->flags = (input_st->flags & ~INP_FLAG_BLOCK_LIBRETRO_INPUT) | (pdx_saved_flags & INP_FLAG_BLOCK_LIBRETRO_INPUT);
 +      if (quit && !pdx_quit_prev)
 +      {
 +         pdx_quit_edge = true;
@@ -396,7 +400,7 @@ index beba85e..8a23140 100644
  }
  
  int16_t input_driver_state_wrapper(unsigned port, unsigned device,
-@@ -6494,6 +6607,26 @@ int16_t input_driver_state_wrapper(unsigned port, unsigned device,
+@@ -6494,6 +6611,26 @@ int16_t input_driver_state_wrapper(unsigned port, unsigned device,
     /* Read input state */
     result = input_state_internal(input_st, settings, port, device, idx, id);
  
