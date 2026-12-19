@@ -481,6 +481,7 @@ input_joypad_driver = "nul"
 input_menu_toggle_btn = "nul"
 input_menu_toggle_gamepad_combo = "0"
 global_core_options = "true"
+quit_press_twice = "false"
 EOF
 }
 
