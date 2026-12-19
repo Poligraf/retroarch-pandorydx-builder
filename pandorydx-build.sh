@@ -413,15 +413,15 @@ package() {
 	write_core_map > "$GDIR/core_map.txt"
 	grep -v '^[[:space:]]*#' "$HERE/cores.txt" | cut -d'|' -f1 | sed 's/[[:space:]]//g' | grep -v '^$' > "$GDIR/core_priority.txt"
 	write_launcher > "$S/roms_pandory/scripts/$GAME.sh"
-	[ -f "$HERE/redirect.sh" ] && cp "$HERE/redirect.sh" "$S/roms_pandory/scripts/redirect.sh"
-	[ -f "$HERE/redirect.sh" ] && cp "$HERE/redirect.sh" "$S/roms_pandory/scripts/redirect_off.sh"
+	[ -f "$HERE/redirect.sh" ] && cp "$HERE/redirect.sh" "$S/roms_pandory/scripts/zzzredirect.sh"
+	[ -f "$HERE/redirect.sh" ] && cp "$HERE/redirect.sh" "$S/roms_pandory/scripts/zzzredirect_off.sh"
 	local rav; rav="$(cut -d' ' -f1 "$OUT/lock.d/retroarch" 2>/dev/null)"
 	write_readme "${rav:-unknown}" > "$GDIR/README.txt"
 	cat "$OUT"/lock.d/* > "$OUT/versions.lock" 2>/dev/null
 	cat "$OUT/versions.lock" > "$GDIR/versions.lock.txt"
 
-	[ -f "$S/roms_pandory/scripts/redirect.sh" ] && chmod 755 "$S/roms_pandory/scripts/redirect.sh"
-	[ -f "$S/roms_pandory/scripts/redirect_off.sh" ] && chmod 755 "$S/roms_pandory/scripts/redirect_off.sh"
+	[ -f "$S/roms_pandory/scripts/zzzredirect.sh" ] && chmod 755 "$S/roms_pandory/scripts/zzzredirect.sh"
+	[ -f "$S/roms_pandory/scripts/zzzredirect_off.sh" ] && chmod 755 "$S/roms_pandory/scripts/zzzredirect_off.sh"
 	chmod 755 "$GDIR/retroarch" "$GDIR"/userdata/retroarch/cores/*.so "$S/roms_pandory/scripts/$GAME.sh"
 	chmod 644 "$GDIR"/userdata/retroarch/cores/*.info 2>/dev/null
 	rm -f "$OUT/$GAME.zip"
@@ -644,9 +644,9 @@ RetroAchievements: switched on. It needs the network: run your load_usbeth.sh (U
 before starting RetroArch, and enter your RetroAchievements login under Settings > Achievements (or in retroarch.cfg).
 Without a network the game just plays without achievements. Hardcore mode is off, so rewind and save states stay usable.
 
-Redirect (optional, this session only): run "redirect" from the front end and every game the stock menu starts with
+Redirect (optional, this session only): run "zzzredirect" from the front end and every game the stock menu starts with
 RetroArch runs with this RetroArch instead (your box's settings, copied once to retroarch.cfg, plus retroarch.overrides.cfg, our core of the same name).
-Running "redirect" twice is harmless (it only switches on). Run "redirect_off" to switch it off; a power cycle also switches it off. It changes no file on the box: it only
+Running "zzzredirect" twice is harmless (it only switches on). Run "zzzredirect_off" to switch it off; a power cycle also switches it off. It changes no file on the box: it only
 bind-mounts a small wrapper over /usr/bin/retroarch in memory. If this RetroArch cannot start a game, the wrapper starts
 the stock one instead. Log: redirect.log (and redirect-ra.log) in this folder.
 Which core runs with the redirect on: (1) core_map.txt ("stock_core = our_core"), (2) our core with the same name as the one

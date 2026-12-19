@@ -51,6 +51,7 @@ rm -f state; : > mounts; sh $R >/dev/null; echo "x $W/target x" > mounts
 sh $R >/dev/null; [ -f state ] && ok "double run stays ON" || bad "double run turned it OFF"
 # redirect_off is the same file under another name
 cp $R redirect_off.sh; sh redirect_off.sh >/dev/null; [ ! -e state ] && ok "redirect_off switches off" || bad "redirect_off"
+sh $R on >/dev/null; cp $R zzzredirect_off.sh; sh zzzredirect_off.sh >/dev/null; [ ! -e state ] && ok "zzzredirect_off switches off" || bad "zzzredirect_off"
 sh $R on >/dev/null; cp stockbin stockcopy
 # real device case 1: leftover bytes of an older, longer path after the NUL ('...game.zip' NUL '6.sfc')
 rm -f tmp/pandory_rom

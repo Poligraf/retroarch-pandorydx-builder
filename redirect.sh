@@ -254,7 +254,7 @@ do_on() {
         umount "$STOCKCOPY"; rm -f "$STOCKCOPY" "$WRAPPER"; return 1
     fi
     echo on > "$STATE"
-    say "redirect ON: games started through $TARGET now run $GAME_DIR/retroarch (stock kept at $STOCKCOPY). Reboot or 'redirect.sh off' undoes it."
+    say "redirect ON: games started through $TARGET now run $GAME_DIR/retroarch (stock kept at $STOCKCOPY). Reboot or 'zzzredirect_off.sh' undoes it."
 }
 
 do_off() {
@@ -266,13 +266,13 @@ do_off() {
 }
 
 # The front end can start a script twice (the log showed ON then OFF 5 s apart), so a plain run only ever switches ON
-# (running it again changes nothing). Switching off is a different script name: redirect_off.sh (a copy of this file).
-case "$(basename "$0")" in redirect_off*) DEFAULT=off ;; *) DEFAULT=on ;; esac
+# (running it again changes nothing). Switching off is a different script name: zzzredirect_off.sh (a copy of this file; the zzz makes both sort last in the menu).
+case "$(basename "$0")" in redirect_off*|zzzredirect_off*) DEFAULT=off ;; *) DEFAULT=on ;; esac
 MODE="${1:-$DEFAULT}"
 case "$MODE" in
     on) do_on ;;
     off) do_off ;;
     status) if is_on; then say "redirect is ON"; else say "redirect is OFF"; fi ;;
     wrapper) write_wrapper "${2:?file}" ;;   # test hook: write the wrapper and stop
-    *) echo "usage: sh redirect.sh [on|off|status]" >&2; exit 2 ;;
+    *) echo "usage: sh zzzredirect.sh [on|off|status]" >&2; exit 2 ;;
 esac
