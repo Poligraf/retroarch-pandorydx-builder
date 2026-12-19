@@ -516,8 +516,8 @@ cat <<'EOF'
 # Key layouts: layouts/<core>.cfg is applied when that core runs (layouts/snes9x.cfg = the ISSD layout).
 # "name = stock" keeps the core the stock menu asked for (the box's own file in /usr/lib/libretro) and runs it with this RetroArch.
 # The box's FBA core has the stock's fire buttons (A and B); our newer build of the same core has A and D (device test, 2026-12-19).
-# Delete the line to use our own build of it.
-fbalpha2012 = stock
+# Off by default: our own build runs. Remove the # to use the box's own build.
+#fbalpha2012 = stock
 EOF
 }
 
@@ -684,8 +684,8 @@ the stock menu asked for, (3) a core of ours picked from the game's file extensi
 core_priority.txt), so a core you add is used without editing anything; zip/7z games keep the menu's core, and "auto = off"
 in core_map.txt turns step 3 off, (4) the stock core. layouts/<core>.cfg is applied when that core runs
 (layouts/snes9x.cfg = the SNES layout C confirm/A, A Y, B B, D X, E L, F R).
-core_map.txt ships with "fbalpha2012 = stock": the box's own FBA core (the file in /usr/lib/libretro) runs with this RetroArch, because
-it gives the stock's fire buttons (A and B; our newer build of that core gives A and D). Delete that line to use our own build.
+core_map.txt has the line "#fbalpha2012 = stock" commented out, so our own build of the FBA core runs. Remove the # to run the box's own FBA core
+(the file in /usr/lib/libretro) with this RetroArch instead; it has the stock's fire buttons (A and B; our build gives A and D).
 
 Menu: hold 1 (Start) and press 2, or press Start and Select together (1+5; player 2: 2+6), opens and closes the RetroArch menu.
 Quit: hold 1 (Start) and press D (cabinet button 4) ends the game and goes back to the stock menu.
