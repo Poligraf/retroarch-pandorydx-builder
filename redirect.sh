@@ -208,8 +208,13 @@ fi
 # option is started, it is switched on in pandory-options.cfg; the game is then noted in freeplay.done, so a later change in the menu stays.
 if [ -n "$GAME" ] && [ -s "$GAME_DIR/pandory-options.cfg" ]; then
     FPN="$(basename "$GAME")"; FPN="${FPN%.*}"; FPK="${USE_BASE}_dipswitch_${FPN}_Free_play"
-    if grep -q "^$FPK = " "$GAME_DIR/pandory-options.cfg" && ! grep -qx "$FPK" "$GAME_DIR/freeplay.done" 2>/dev/null; then
-        sed -i "s|^$FPK = .*|$FPK = \"On\"|" "$GAME_DIR/pandory-options.cfg" && echo "$FPK" >> "$GAME_DIR/freeplay.done" && say "free play: $FPK set to On (first start of this game)"
+    if ! grep -qx "$FPK" "$GAME_DIR/freeplay.done" 2>/dev/null; then
+        if grep -q "^$FPK = " "$GAME_DIR/pandory-options.cfg"; then
+            sed -i "s|^$FPK = .*|$FPK = \"On\"|" "$GAME_DIR/pandory-options.cfg" && echo "$FPK" >> "$GAME_DIR/freeplay.done" && say "free play: $FPK set to On (first start of this game)"
+        elif [ "$USE_BASE" = fbalpha2012 ]; then
+            # a game the options file does not list yet: the core reads the line when the game starts (a game without the option ignores it)
+            echo "$FPK = \"On\"" >> "$GAME_DIR/pandory-options.cfg" && echo "$FPK" >> "$GAME_DIR/freeplay.done" && say "free play: $FPK = On added (first start of this game)"
+        fi
     fi
 fi
 

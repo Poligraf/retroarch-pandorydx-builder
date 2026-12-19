@@ -678,9 +678,11 @@ Coins (arcade games): the cabinet has no Select/coin button, so with the redirec
 stock RetroArch does, for the arcade cores (FBA, MAME). Press Start once: after about a tenth of a second a coin goes in, then Start.
 Holding 1 and pressing 2 opens the menu and puts no coin in. Two empty files in this folder override it: "autocredit" = always on
 (any core), "nocredit" = always off. redirect-ra.log has the line "[pandorydx] auto credit: on/off (...)".
-Free play: the first time a game that has a "Free play" core option (the Neo Geo games: default off) is started with the redirect on, that
-option is set to On in pandory-options.cfg, as the cabinet is on free play, so Start alone starts it. It is done once per game
-(freeplay.done lists them), so changing it later in the menu (Quick Menu > Options) is kept. redirect.log has a "free play:" line.
+Free play: the first time a game is started with the redirect on, its "Free play" core option (the Neo Geo games have it, default off) is set
+to On in pandory-options.cfg, as the cabinet is on free play, so Start alone starts it. For the FBA core the line is added even for a game
+the file does not list yet. It is done once per game (freeplay.done lists them), so changing it later in the menu (Quick Menu > Options)
+is kept. redirect.log has a "free play:" line. Games of the other cores have no such option (MAME 2003 keeps its dip switches in its own
+service menu): there the Start-inserts-coin filter does the job.
 
 Volume: RetroArch's volume is whatever the box's settings say (audio_volume in retroarch.cfg); the launcher logs the mixer level.
 

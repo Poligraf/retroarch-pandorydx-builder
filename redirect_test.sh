@@ -134,6 +134,14 @@ sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -qx 'snes9x_dipswitch_game_Free_play = "On"' $GD/pandory-options.cfg && grep -qx 'snes9x_dipswitch_other_Free_play = "(Default) Off"' $GD/pandory-options.cfg && ok "free play: on for the started game only" || bad "free play on"
 sed -i 's|^snes9x_dipswitch_game_Free_play = .*|snes9x_dipswitch_game_Free_play = "Off"|' $GD/pandory-options.cfg; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -qx 'snes9x_dipswitch_game_Free_play = "Off"' $GD/pandory-options.cfg && ok "free play: the player's later choice is kept" || bad "free play overwritten"
+
+# FBA core, a game the options file does not list yet: the line is added once
+: > $GD/userdata/retroarch/cores/fbalpha2012_libretro.so; touch $W/tmp/game.zip; rm -f $GD/freeplay.done; sed -i '/Free_play/d' $GD/pandory-options.cfg
+sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/fbalpha2012_libretro.so $HH
+[ "$(grep -c '^fbalpha2012_dipswitch_game_Free_play = "On"' $GD/pandory-options.cfg)" = 1 ] && ok "free play: line added for an unlisted FBA game" || bad "free play add"
+sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/fbalpha2012_libretro.so $HH
+[ "$(grep -c 'Free_play' $GD/pandory-options.cfg)" = 1 ] && ok "free play: added only once" || bad "free play twice"
+rm -f $GD/userdata/retroarch/cores/fbalpha2012_libretro.so
 grep -q -- "-c $GD/retroarch.cfg " new.args && ok "RetroArch is given OUR copy (-c)" || bad "-c not ours"
 # a second start with another box's/game's file: our copy stays, not overwritten
 printf 'input_player1_a = "z"\n' > tmp/box2.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box2.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
