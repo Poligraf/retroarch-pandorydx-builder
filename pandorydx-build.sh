@@ -618,10 +618,21 @@ RetroArch $1 and libretro cores for the Pandory DX
 What it is: RetroArch ($1, https://github.com/libretro/RetroArch) built for the Pandory DX,
 with libretro cores built from https://github.com/libretro/libretro-super.
 
-Install: extract the zip onto the root of the card. This adds pandory/retroarch/ and
-roms_pandory/scripts/retroarch.sh; start "retroarch" from the front end.
+CONTROLS ON THE CABINET (in a game; "hold 1" = keep Start, the 1 button, pressed while you press the other button)
+  Hold 1 + 2        open / close the RetroArch menu (also: Start + Select together, 1+5; player 2: 2+6)
+  Hold 1 + A        quick save (save state to the current slot)
+  Hold 1 + B        quick load (load the current slot)
+  Hold 1 + C        rewind (keep holding both)
+  Hold 1 + D        QUIT the game, back to the stock menu
+  Hold 1 + E / F    previous / next save slot
+  Start (1)         inserts the coin and starts, for arcade games (the cabinet has no coin button)
+  Cheats, shaders, core options and button remaps: in the menu (Quick Menu).
+  A normal press of 1 still reaches the game as Start. The same list, with the reasons, is further down ("Hotkeys", "Menu", "Quit").
 
-Install: delete pandory/retroarch/ and any older retroarch.sh, redirect.sh, redirect_off.sh in roms_pandory/scripts/ on the card, extract the zip onto
+INSTALL, START ON ITS OWN: extract the zip onto the root of the card. This adds pandory/retroarch/ and
+roms_pandory/scripts/retroarch.sh; start "retroarch" from the front end to run RetroArch by itself.
+
+INSTALL, FOR THE STOCK MENU'S GAMES (the redirect): delete pandory/retroarch/ and any older retroarch.sh, redirect.sh, redirect_off.sh in roms_pandory/scripts/ on the card, extract the zip onto
 the root of the card (it merges with pandory/ and roms_pandory/), PLAY ONE GAME from the stock menu and quit it, then run "zzzredirect".
 Why a game first: the stock menu writes the settings this RetroArch copies (the box's retroarch config, the core options of all its cores,
 the game it started) only when it starts a game; before that there is nothing to copy (the stock config under /usr is the fallback, the
