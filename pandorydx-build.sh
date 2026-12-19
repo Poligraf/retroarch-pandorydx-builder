@@ -618,16 +618,19 @@ RetroArch $1 and libretro cores for the Pandory DX
 What it is: RetroArch ($1, https://github.com/libretro/RetroArch) built for the Pandory DX,
 with libretro cores built from https://github.com/libretro/libretro-super.
 
-CONTROLS ON THE CABINET (in a game; "hold 1" = keep Start, the 1 button, pressed while you press the other button)
-  Hold 1 + 2        open / close the RetroArch menu (also: Start + Select together, 1+5; player 2: 2+6)
-  Hold 1 + A        quick save (save state to the current slot)
-  Hold 1 + B        quick load (load the current slot)
-  Hold 1 + C        rewind (keep holding both)
-  Hold 1 + D        QUIT the game, back to the stock menu
-  Hold 1 + E / F    previous / next save slot
-  Start (1)         inserts the coin and starts, for arcade games (the cabinet has no coin button)
-  Cheats, shaders, core options and button remaps: in the menu (Quick Menu).
-  A normal press of 1 still reaches the game as Start. The same list, with the reasons, is further down ("Hotkeys", "Menu", "Quit").
+CONTROLS ON THE CABINET
+  The cabinet's buttons are keyboard keys: button 1 to button 6 are the action buttons (keys A to F), Start is the "1" button, Start 2 the
+  "2" button, Select the "5" button (player 2: Start 2, Select 6). Every shortcut is: hold START, then press the other button.
+    Start + Start 2 ("2")   open / close the RetroArch menu
+    Start + button 1 (A)    QUICK SAVE (save state in the current slot)
+    Start + button 2 (B)    QUICK LOAD (load the current slot)
+    Start + button 3 (C)    REWIND (keep both held)
+    Start + button 4 (D)    QUIT the game, back to the stock menu
+    Start + button 5 (E)    previous save slot
+    Start + button 6 (F)    next save slot
+  Without holding: Select + Start together (5 + 1; player 2: 6 + 2) also open / close the menu; Start alone inserts the coin and starts an
+  arcade game (the cabinet has no coin button). A normal press of Start still reaches the game as Start.
+  Cheats, core options, shaders and button remaps: in the menu (Quick Menu). The same list, with the reasons, is further down ("Hotkeys", "Menu", "Quit").
 
 INSTALL, START ON ITS OWN: extract the zip onto the root of the card. This adds pandory/retroarch/ and
 roms_pandory/scripts/retroarch.sh; start "retroarch" from the front end to run RetroArch by itself.
