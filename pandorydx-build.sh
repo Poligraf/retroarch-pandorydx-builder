@@ -634,14 +634,10 @@ nor pandory.xml, the keymaps or any file of the box. The redirect only bind-moun
 to start a game the wrapper starts the stock one instead.
 
 What you add yourself: your games and the BIOS files a core needs.
-- BIOS, firmware and Kickstart files go in roms_pandory/bios/ on the card (the box's own system folder, set in its RetroArch config:
-  /media/usb0/roms_pandory/bios). Amiga (puae): kick33180.A500, kick34005.A500, kick37175.A500, kick37350.A600, kick40063.A600,
-  kick39106.A1200, kick40068.A1200, kick39106.A4000, kick40068.A4000, kick34005.CDTV, kick40060.CD32, kick40060.CD32.ext (the file name
-  the core asks for must match exactly; dump them from your own Amiga). PlayStation: scph5500.bin, scph5501.bin, scph5502.bin.
-  Mega Drive/Mega CD: bios_MD.bin, bios_CD_E.bin / bios_CD_U.bin / bios_CD_J.bin. NES Disk System: disksys.rom. Other cores list their
-  files in their .info file (userdata/retroarch/cores/<core>_libretro.info, lines firmware0_path, ...).
-- Arcade BIOS sets (neogeo.zip, pgm.zip, ...) go in the same folder as the games' zip files (the FBA and MAME cores look in the ROM folder).
-- PlayStation also finds its BIOS in the folder of the game.
+- BIOS, firmware and Kickstart files: use the folder Pandory already has for them, roms_pandory/bios/ on the card (/media/usb0/roms_pandory/bios),
+  with the same file names as for the stock RetroArch (add-these-bios-files.txt in that folder lists them: kick34005.A500, scph5501.bin, ...).
+  This RetroArch takes that folder from the box's own settings, so nothing new has to be created or copied.
+- Arcade BIOS sets (neogeo.zip, pgm.zip, ...) go in the same folder as the games' zip files, as for the stock RetroArch.
 
 First start: the launcher (or the redirect, from the settings the stock menu hands to RetroArch) copies THIS box's own
 RetroArch settings to retroarch.cfg here and uses that copy from then on, so the keys, video and sound of your box are kept, and makes the folders
