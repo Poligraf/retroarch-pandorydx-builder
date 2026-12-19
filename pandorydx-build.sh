@@ -462,7 +462,7 @@ input_rewind = "c"
 input_cheat_toggle = "d"
 input_state_slot_decrease = "e"
 input_state_slot_increase = "f"
-input_exit_emulator = "nul"
+input_exit_emulator = "down"   # hold 1 (the hotkey key) + Down = quit, RetroArch's own hotkey; the Start+Down chord in the code is the second way
 # No on-screen FPS or statistics (the stock menu's config switched them on).
 fps_show = "false"
 statistics_show = "false"
