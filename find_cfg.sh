@@ -78,6 +78,31 @@ md5sum /usr/lib/libretro/fbalpha2012_libretro.so >> "$L" 2>&1
 for B in /tmp/pandory /usr/bin/retroarch /usr/bin/gamemenu /usr/bin/emulotar; do
     [ -f "$B" ] && { say "-- strings with credit/coin/freeplay in $B:"; strings "$B" 2>/dev/null | grep -i -E 'credit|coin|free ?play' | head -n 25 >> "$L"; }
 done
+sec "ALL *.cfg and *.rmp on the box, copied with their folder paths to $OUT/all/ (this can take a while; index: $OUT/all_index.txt)"
+ALL="$OUT/all"; IDX="$OUT/all_index.txt"; LIST="$OUT/.all_list"; mkdir -p "$ALL"; : > "$IDX"; : > "$LIST"
+# every file system the box has, one at a time (-xdev stays inside each): the root, /tmp (tmpfs), /userdata, /oem, /run, /var.
+# Not the card, the games or the system trees that hold no settings (/proc /sys /dev, /media /mnt /udisk).
+ROOTS="${FIND_CFG_ROOTS:-/ /tmp /userdata /oem /run /var /data}"
+for R in $ROOTS; do
+    [ -d "$R" ] || continue
+    find "$R" -xdev \( -path /proc -o -path /sys -o -path /dev -o -path /media -o -path /mnt -o -path /udisk -o -path "$OUT" \) -prune -o \
+         -type f \( -name '*.cfg' -o -name '*.rmp' -o -name '*.CFG' -o -name '*.RMP' \) -print 2>/dev/null >> "$LIST"
+done
+N=0; SKIP=0
+while IFS= read -r F; do
+    [ -f "$F" ] || continue
+    DEST="$ALL$F"
+    [ -e "$DEST" ] && continue                       # the same file reached through two roots
+    SZ=$(wc -c < "$F" 2>/dev/null); SZ=${SZ:-0}
+    if [ "$SZ" -gt 2000000 ]; then
+        grep -qxF "SKIPPED (over 2 MB) $F $SZ" "$IDX" 2>/dev/null && continue
+        SKIP=$((SKIP+1)); echo "SKIPPED (over 2 MB) $F $SZ" >> "$IDX"; continue
+    fi
+    mkdir -p "$(dirname "$DEST")" 2>/dev/null && cat "$F" > "$DEST" 2>/dev/null \
+        && { echo "$SZ $(md5sum "$F" 2>/dev/null | cut -d' ' -f1) $F" >> "$IDX"; N=$((N+1)); }
+done < "$LIST"
+rm -f "$LIST"
+say "copied $N files ($SKIP skipped as too big); the list with sizes and md5 is all_index.txt"
 sec "input devices"
 cat /proc/bus/input/devices >> "$L" 2>&1
 sec "done"
