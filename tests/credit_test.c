@@ -47,6 +47,11 @@ int main(void)
       for (f = 0; f < 20; f++) { pdx_credit_step(&s, f < 15, &c, &st); if (c) any = true; }
       CHECK(any, "a press after the key was let go must work again");
    }
+   { /* menu extra keys (quit = button 4 = the menu's OK): only with the hotkey-enable key (Start) held */
+      CHECK(!pdx_extra_key_allowed(true, false),  "quit key alone (Start not held) must not count: it is the menu's OK");
+      CHECK( pdx_extra_key_allowed(true, true),   "Start + quit key must count");
+      CHECK( pdx_extra_key_allowed(false, false), "no hotkey-enable key set: the extra keys work as upstream");
+   }
    printf(fails ? "CREDIT TEST FAILED (%d)\n" : "CREDIT TEST OK\n", fails);
    return fails != 0;
 }

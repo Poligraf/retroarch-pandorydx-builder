@@ -243,7 +243,7 @@ index 0000000..ef6b2f2
 +   "pdxkbd",
 +};
 diff --git a/input/input_driver.c b/input/input_driver.c
-index beba85e..ba2ec0c 100644
+index beba85e..3f1edb7 100644
 --- a/input/input_driver.c
 +++ b/input/input_driver.c
 @@ -28,8 +28,11 @@
@@ -427,6 +427,26 @@ index beba85e..ba2ec0c 100644
     /* Register any analog stick input requests for
      * this 'virtual' (core) port */
     if (     (device == RETRO_DEVICE_ANALOG)
+@@ -6969,8 +7106,19 @@ void input_driver_collect_system_input(input_driver_state_t *input_st,
+             ids[1][1] = RETRO_DEVICE_ID_JOYPAD_A;
+          }
+ 
++         /* pandorydx: the extra keys (index 14 and up: quit, ...) only count while the hotkey-enable key (Start) is held;
++          * the quit key is button 4 = the menu's OK, and read alone it closed RetroArch at every OK in the menu */
++         unsigned pdx_hk_key = input_config_binds[0][RARCH_ENABLE_HOTKEY].key;
++         bool     pdx_hk_down = (pdx_hk_key != RETROK_UNKNOWN) && current_input->input_state(
++                     input_st->current_data, joypad, sec_joypad, &joypad_info,
++                     (const retro_keybind_set *)input_config_binds,
++                     (input_st->flags & INP_FLAG_KB_MAPPING_BLOCKED) ? true : false,
++                     0, RETRO_DEVICE_KEYBOARD, 0, pdx_hk_key);
++
+          for (i = 0; i < ARRAY_SIZE(ids); i++)
+          {
++            if (i >= 14 && !pdx_extra_key_allowed(pdx_hk_key != RETROK_UNKNOWN, pdx_hk_down))
++               continue;
+             if (ids[i][0] && current_input->input_state(
+                      input_st->current_data,
+                      joypad,
 diff --git a/input/input_driver.h b/input/input_driver.h
 index 3b54a0f..e2d7e4f 100644
 --- a/input/input_driver.h
@@ -453,10 +473,10 @@ index 3b54a0f..e2d7e4f 100644
  extern input_device_driver_t xinput_joypad;
 diff --git a/input/pandorydx_credit.h b/input/pandorydx_credit.h
 new file mode 100644
-index 0000000..12d285b
+index 0000000..7fbf132
 --- /dev/null
 +++ b/input/pandorydx_credit.h
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,64 @@
 +/* Pandory DX: "auto credit". The cabinet has no Select/coin button; the stock RetroArch turns a Start press into a coin
 + * and then Start (byte 552 of the menu record /tmp/retro_tmp). This is the filter, pure functions with the frame passed in
 + * by counting calls (the playbook's Start filter, 8.4):
@@ -510,6 +530,14 @@ index 0000000..12d285b
 +{
 +   s->active = false;
 +   s->t      = 0;
++}
++
++/* The menu reads RetroArch's "extra" keys (quit, fullscreen, fps, ...) without the hotkey-enable key. On the cabinet the quit key is
++ * button 4, which is also the menu's OK, so every OK in the menu quit RetroArch. Say whether an extra key may count now:
++ * only when no hotkey-enable key is set, or it is held (hold Start + button 4 quits, in the menu as in a game). */
++static inline bool pdx_extra_key_allowed(bool enable_key_set, bool enable_key_down)
++{
++   return !enable_key_set || enable_key_down;
 +}
 +
 +#endif
