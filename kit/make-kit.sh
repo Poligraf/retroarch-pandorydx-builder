@@ -17,6 +17,7 @@ mkdir -p "$K/builder/mac" "$S/existing_toolchain_gcc_6.3.1_linaro" "$S/libraries
 
 # the builder
 cp "$REPO"/{pandorydx-build.sh,Makefile.pandorydx,redirect.sh,audit_pkg.sh,retroarch-pandorydx-source.patch,cores.txt} "$K/builder/"
+cp -r "$REPO/core-patches" "$K/builder/"   # patches for the cores' source (applied by the builder to each core it builds)
 cp "$REPO"/kit/{windows.ps1,windows-run.sh,mac-in-container.sh} "$K/builder/"; cp "$REPO/kit/mac/Dockerfile" "$K/builder/mac/"
 cp "$REPO/kit/Build RetroArch (Linux).sh" "$REPO/kit/Build RetroArch (Windows).bat" "$REPO/kit/README.txt" "$K/"
 chmod +x "$K/Build RetroArch (Linux).sh" "$K"/builder/*.sh
