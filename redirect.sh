@@ -172,7 +172,15 @@ if [ -s "$OURCFG" ]; then
 fi
 # Evidence for a game that shows "THIS ROM CARTRIDGE IS FOR USE WITH ORIGINAL SNK BOARDS ONLY" (Neo Geo): an overclocked CPU makes the
 # BIOS show it (reproduced on a PC with the shipped core at 200%). Log what the core is given, and what saved data exists for this game.
+# The box's own options file starts with the FBA "CPU overclock" at 200% (the stock menu's default). On a Neo Geo game the BIOS then shows
+# "THIS ROM CARTRIDGE IS FOR USE WITH ORIGINAL SNK BOARDS ONLY" and the game never starts (reproduced on a PC with the box's own core and
+# with ours: 200% = warning, 100% = the game). So every start sets all three spellings of it to 100. An empty file named "overclock" in
+# this folder leaves the value alone.
 if [ -s "$GAME_DIR/pandory-options.cfg" ]; then
+    if [ ! -e "$GAME_DIR/overclock" ] && grep -qE '^(fbalpha2012_cpu_speed_adjust|fbneo-cpu-speed-adjust|fba-cpu-speed-adjust) = "(1[1-9][0-9]|200)"' "$GAME_DIR/pandory-options.cfg"; then
+        sed -i -E 's/^(fbalpha2012_cpu_speed_adjust|fbneo-cpu-speed-adjust|fba-cpu-speed-adjust) = ".*"/\1 = "100"/' "$GAME_DIR/pandory-options.cfg"
+        say "config: FBA CPU overclock set to 100 (it was above 100: Neo Geo games show the SNK boards warning); a file named overclock keeps your value"
+    fi
     say "options: $(grep -E 'cpu[-_]speed[-_]adjust' "$GAME_DIR/pandory-options.cfg" | tr '\n' ' ')"
 fi
 _G="${GAME##*/}"; _G="${_G%.*}"

@@ -140,6 +140,14 @@ grep -qx 'snes9x_dipswitch_game_Free_play = "On"' $GD/pandory-options.cfg && gre
 sed -i 's|^snes9x_dipswitch_game_Free_play = .*|snes9x_dipswitch_game_Free_play = "Off"|' $GD/pandory-options.cfg; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -qx 'snes9x_dipswitch_game_Free_play = "Off"' $GD/pandory-options.cfg && ok "free play: the player's later choice is kept" || bad "free play overwritten"
 
+# CPU overclock above 100 is set back to 100 (SNK boards warning); the "overclock" file keeps it
+printf 'fbalpha2012_cpu_speed_adjust = "200"\nfba-cpu-speed-adjust = "200"\nfbneo-cpu-speed-adjust = "150"\n' >> $GD/pandory-options.cfg
+sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+[ "$(grep -c '^[a-z0-9_-]*cpu[-_]speed[-_]adjust = "100"' $GD/pandory-options.cfg)" = 3 ] && ok "overclock: all three FBA spellings set to 100" || bad "overclock not reset"
+sed -i 's/^fbalpha2012_cpu_speed_adjust = .*/fbalpha2012_cpu_speed_adjust = "200"/' $GD/pandory-options.cfg; touch $GD/overclock; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -qx 'fbalpha2012_cpu_speed_adjust = "200"' $GD/pandory-options.cfg && ok "overclock: the overclock file keeps the player's value" || bad "overclock file ignored"; rm -f $GD/overclock
+sed 's/fbalpha2012_cpu_speed_adjust|fbneo/fbalpha2012_cpu_speed_adjusz|fbneo/' wrapper.sh > wm6.sh; sed -i 's/^fbalpha2012_cpu_speed_adjust = .*/fbalpha2012_cpu_speed_adjust = "200"/' $GD/pandory-options.cfg; sh wm6.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH; grep -qx 'fbalpha2012_cpu_speed_adjust = "200"' $GD/pandory-options.cfg && ok "mutant (overclock key missed) caught" || bad "MUTANT overclock survived"
+sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 # FBA core, a game the options file does not list yet: the line is added once
 : > $GD/userdata/retroarch/cores/fbalpha2012_libretro.so; touch $W/tmp/game.zip; rm -f $GD/freeplay.done; sed -i '/Free_play/d' $GD/pandory-options.cfg
 sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/fbalpha2012_libretro.so $HH

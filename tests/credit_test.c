@@ -18,6 +18,8 @@ int main(void)
 {
    bool coin[200], start[200];
    int len;
+   /* the Neo Geo BIOS ignores a Start less than about 8 frames after the coin (PC test, mslug4nd, the box's own core: gap 6 = coin only, gap 10 = game starts) */
+   CHECK(PDX_CREDIT_GAP >= 10, "gap between coin and Start is %d frames: a Neo Geo takes the coin and ignores the Start", PDX_CREDIT_GAP);
    for (len = 1; len <= 30; len++)
    {
       int n = run(len, 40, coin, start), f, coins = 0, starts = 0, first_coin = -1, first_start = -1;
@@ -31,7 +33,7 @@ int main(void)
       CHECK(first_coin >= 0 && first_start > first_coin, "len %d: Start (%d) not after the coin (%d)", len, first_start, first_coin);
       CHECK(first_coin >= 6, "len %d: coin at frame %d, before the 6-frame hold-back (a menu chord would insert a coin)", len, first_coin);
       CHECK(starts >= PDX_CREDIT_MIN, "len %d: Start only %d frames (a quick tap must reach the game)", len, starts);
-      if (len > 18) /* held through the whole sequence: Start for as long as the key is down */
+      if (len > PDX_CREDIT_HOLD + PDX_CREDIT_COIN + PDX_CREDIT_GAP + PDX_CREDIT_MIN) /* held through the whole sequence: Start for as long as the key is down */
          CHECK(start[len - 1] && !start[len + 2], "len %d: Start must follow the key (down at %d, up at %d)", len, len - 1, len + 2);
    }
    { /* chord: 1 held, the menu opens at frame 3 -> cancel: no coin, no Start ever, even with the key still held */

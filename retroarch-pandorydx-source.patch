@@ -493,7 +493,7 @@ index 0000000..7fbf132
 +#define PDX_CREDIT_HOLD 6
 +#endif
 +#define PDX_CREDIT_COIN 4
-+#define PDX_CREDIT_GAP  2
++#define PDX_CREDIT_GAP  14   /* the Neo Geo BIOS ignores a Start that comes less than about 8 frames after the coin (PC test with the box's core) */
 +#define PDX_CREDIT_MIN  5
 +
 +typedef struct

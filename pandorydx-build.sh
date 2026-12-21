@@ -592,6 +592,11 @@ fi
 if [ ! -f pandory-options.cfg ] && [ -s /tmp/pandory-options.cfg ]; then
     cat /tmp/pandory-options.cfg > pandory-options.cfg && echo "config: first start, copied the box's core options /tmp/pandory-options.cfg" >> "$LOG"
 fi
+# The box's core options start with the FBA CPU overclock at 200%: Neo Geo games then show "THIS ROM CARTRIDGE IS FOR USE WITH ORIGINAL SNK
+# BOARDS ONLY". Set it back to 100 at every start (an empty file named overclock in this folder keeps your value).
+if [ -s pandory-options.cfg ] && [ ! -e overclock ]; then
+    sed -i -E 's/^(fbalpha2012_cpu_speed_adjust|fbneo-cpu-speed-adjust|fba-cpu-speed-adjust) = "(1[1-9][0-9]|200)"/\1 = "100"/' pandory-options.cfg
+fi
 if [ -s pandory-options.cfg ] && ! grep -q "^core_options_path = \"${GAME_DIR}/pandory-options.cfg\"" retroarch.cfg; then
     sed -i -e '/^core_options_path = /d' retroarch.cfg; echo "core_options_path = \"${GAME_DIR}/pandory-options.cfg\"" >> retroarch.cfg
 fi
