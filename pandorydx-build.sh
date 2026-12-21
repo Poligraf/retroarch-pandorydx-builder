@@ -596,6 +596,12 @@ if [ -s pandory-options.cfg ] && ! grep -q "^core_options_path = \"${GAME_DIR}/p
     sed -i -e '/^core_options_path = /d' retroarch.cfg; echo "core_options_path = \"${GAME_DIR}/pandory-options.cfg\"" >> retroarch.cfg
 fi
 # Button remaps are saved in remaps/ here (the stock menu empties /tmp/remappings at every start).
+# The roms folder is only read: saves, .nv/.fs files and states go in this folder (data/retroarch/saves and states), set at every start.
+for KV in "savefile_directory|${GAME_DIR}/data/retroarch/saves" "savestate_directory|${GAME_DIR}/data/retroarch/states" \
+          "savefiles_in_content_dir|false" "savestates_in_content_dir|false"; do
+    K="${KV%%|*}"; V="${KV#*|}"
+    grep -qx "$K = \"$V\"" retroarch.cfg || { sed -i -e "/^$K = /d" retroarch.cfg; echo "$K = \"$V\"" >> retroarch.cfg; }
+done
 if ! grep -q "^input_remapping_directory = \"${GAME_DIR}/remaps\"" retroarch.cfg; then
     mkdir -p remaps; sed -i -e '/^input_remapping_directory = /d' retroarch.cfg; echo "input_remapping_directory = \"${GAME_DIR}/remaps\"" >> retroarch.cfg
 fi

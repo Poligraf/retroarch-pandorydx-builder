@@ -107,13 +107,18 @@ sed 's/supported_extensions/supported_extensionz/' wrapper.sh > wm3.sh; rm -f ne
 rm -f $GD/core_map.txt $GD/retroarch.cfg $GD/retroarch.cfg.old-pdxkbd; rm -f $CD/snes9x2002_libretro.so
 printf 'input_player1_a = "d"\naudio_driver = "tinyalsa"\ninput_joypad_driver = "nul"\n' > tmp/box1.cfg
 rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
-cmp -s <(grep -v '^audio_driver\|^input_remapping_directory\|^core_options_path' tmp/box1.cfg) <(grep -v '^audio_driver\|^input_remapping_directory\|^core_options_path' $GD/retroarch.cfg) && ok "first start: the box's config copied" || bad "config not copied"
+cmp -s <(grep -v '^audio_driver\|^input_remapping_directory\|^core_options_path\|^savefile\|^savestate' tmp/box1.cfg) <(grep -v '^audio_driver\|^input_remapping_directory\|^core_options_path\|^savefile\|^savestate' $GD/retroarch.cfg) && ok "first start: the box's config copied" || bad "config not copied"
 grep -q 'audio_driver = "alsathread"' $GD/retroarch.cfg && ok "tinyalsa -> alsathread in our copy" || bad "tinyalsa fix"
 printf 'fbalpha2012_dipswitch_punkshot_Coinage = "x"\nsnes9x_foo = "box"\n' > $W/tmp/pandory-options.cfg; rm -f $GD/pandory-options.cfg $GD/retroarch.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 cmp -s $W/tmp/pandory-options.cfg $GD/pandory-options.cfg && ok "first start: the box's core options copied" || bad "core options not copied"
 grep -qx "core_options_path = \"$GD/pandory-options.cfg\"" $GD/retroarch.cfg && [ "$(grep -c '^core_options_path' $GD/retroarch.cfg)" = 1 ] && ok "core_options_path points at our copy (once)" || bad "core_options_path"
 echo 'snes9x_foo = "changed"' >> $GD/pandory-options.cfg; echo 'x' > $W/tmp/pandory-options.cfg; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -q 'changed' $GD/pandory-options.cfg && [ "$(grep -c '^core_options_path' $GD/retroarch.cfg)" = 1 ] && ok "second start: our options kept, path not duplicated" || bad "options overwritten"
+for K in savefile_directory:saves savestate_directory:states; do grep -qx "${K%%:*} = \"$GD/data/retroarch/${K#*:}\"" $GD/retroarch.cfg && [ "$(grep -c "^${K%%:*} =" $GD/retroarch.cfg)" = 1 ] && [ -d $GD/data/retroarch/${K#*:} ] && ok "${K%%:*} is in our folder (once)" || bad "${K%%:*} not in our folder"; done
+grep -qx 'savefiles_in_content_dir = "false"' $GD/retroarch.cfg && ok "no saves next to the roms" || bad "savefiles_in_content_dir"
+# mutant: a wrapper that does not set the save folder must fail the check above
+sed 's/savefile_directory|/savefile_directorz|/' wrapper.sh > wm5.sh; sed -i 's/^savefile_directory = .*//' $GD/retroarch.cfg; sh wm5.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH; grep -qx "savefile_directory = \"$GD/data/retroarch/saves\"" $GD/retroarch.cfg && bad "MUTANT save folder survived" || ok "mutant (save folder not set) caught"
+sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -qx "input_remapping_directory = \"$GD/remaps\"" $GD/retroarch.cfg && [ "$(grep -c '^input_remapping_directory' $GD/retroarch.cfg)" = 1 ] && [ -d $GD/remaps ] && ok "remaps saved in our folder (once)" || bad "remap directory"
 # remaps pre-filled from pandory.xml + keymaps (they sit beside the RetroArch folder: $W/pandory.xml, $W/keymaps)
 touch $W/tmp/game.zip; python3 -I -c "open('$W/tmp/retro_tmp','wb').write(b'\0'*284+b'$W/tmp/game.zip'+b'\0'*100+b'\0'*40)"
