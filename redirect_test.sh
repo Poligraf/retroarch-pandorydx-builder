@@ -107,7 +107,7 @@ sed 's/supported_extensions/supported_extensionz/' wrapper.sh > wm3.sh; rm -f ne
 rm -f $GD/core_map.txt $GD/retroarch.cfg $GD/retroarch.cfg.old-pdxkbd; rm -f $CD/snes9x2002_libretro.so
 printf 'input_player1_a = "d"\naudio_driver = "tinyalsa"\ninput_joypad_driver = "nul"\n' > tmp/box1.cfg
 rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
-cmp -s <(grep -v '^audio_driver\|^input_remapping_directory\|^core_options_path\|^savefile\|^savestate' tmp/box1.cfg) <(grep -v '^audio_driver\|^input_remapping_directory\|^core_options_path\|^savefile\|^savestate' $GD/retroarch.cfg) && ok "first start: the box's config copied" || bad "config not copied"
+cmp -s <(grep -v '^audio_driver\|^input_remapping_directory\|^core_options_path\|^savefile\|^savestate\|^global_core_options' tmp/box1.cfg) <(grep -v '^audio_driver\|^input_remapping_directory\|^core_options_path\|^savefile\|^savestate\|^global_core_options' $GD/retroarch.cfg) && ok "first start: the box's config copied" || bad "config not copied"
 grep -q 'audio_driver = "alsathread"' $GD/retroarch.cfg && ok "tinyalsa -> alsathread in our copy" || bad "tinyalsa fix"
 printf 'fbalpha2012_dipswitch_punkshot_Coinage = "x"\nsnes9x_foo = "box"\n' > $W/tmp/pandory-options.cfg; rm -f $GD/pandory-options.cfg $GD/retroarch.cfg; rm -f new.args; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 cmp -s $W/tmp/pandory-options.cfg $GD/pandory-options.cfg && ok "first start: the box's core options copied" || bad "core options not copied"
@@ -116,6 +116,12 @@ echo 'snes9x_foo = "changed"' >> $GD/pandory-options.cfg; echo 'x' > $W/tmp/pand
 grep -q 'changed' $GD/pandory-options.cfg && [ "$(grep -c '^core_options_path' $GD/retroarch.cfg)" = 1 ] && ok "second start: our options kept, path not duplicated" || bad "options overwritten"
 for K in savefile_directory:saves savestate_directory:states; do grep -qx "${K%%:*} = \"$GD/data/retroarch/${K#*:}\"" $GD/retroarch.cfg && [ "$(grep -c "^${K%%:*} =" $GD/retroarch.cfg)" = 1 ] && [ -d $GD/data/retroarch/${K#*:} ] && ok "${K%%:*} is in our folder (once)" || bad "${K%%:*} not in our folder"; done
 grep -qx 'savefiles_in_content_dir = "false"' $GD/retroarch.cfg && ok "no saves next to the roms" || bad "savefiles_in_content_dir"
+# without global_core_options RetroArch uses its own per-core options file and ignores pandory-options.cfg after the first game
+grep -qx 'global_core_options = "true"' $GD/retroarch.cfg && [ "$(grep -c '^global_core_options' $GD/retroarch.cfg)" = 1 ] && ok "global_core_options true (once): RetroArch reads pandory-options.cfg every start" || bad "global_core_options"
+sed -i 's/^global_core_options = .*/global_core_options = "false"/' $GD/retroarch.cfg; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
+grep -qx 'global_core_options = "true"' $GD/retroarch.cfg && [ "$(grep -c '^global_core_options' $GD/retroarch.cfg)" = 1 ] && ok "a global_core_options false in our copy is put back to true" || bad "global_core_options false stayed"
+sed 's/"global_core_options|true"//' wrapper.sh > wm7.sh; sed -i '/^global_core_options/d' $GD/retroarch.cfg; sh wm7.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH; grep -q '^global_core_options = "true"' $GD/retroarch.cfg && bad "MUTANT global_core_options survived" || ok "mutant (global_core_options not set) caught"
+sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 # mutant: a wrapper that does not set the save folder must fail the check above
 sed 's/savefile_directory|/savefile_directorz|/' wrapper.sh > wm5.sh; sed -i 's/^savefile_directory = .*//' $GD/retroarch.cfg; sh wm5.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH; grep -qx "savefile_directory = \"$GD/data/retroarch/saves\"" $GD/retroarch.cfg && bad "MUTANT save folder survived" || ok "mutant (save folder not set) caught"
 sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH

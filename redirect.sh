@@ -194,10 +194,12 @@ fi
 
 # The roms folder is only READ. Saves (.srm), the FBA core's .nv / .fs files, save states and everything else RetroArch or a core writes
 # go in OUR folder ($GAME_DIR/data/retroarch/saves and states), never next to the roms and never in the box's /data. Set at every start.
+# global_core_options: without it RetroArch keeps its own per-core options file (userdata/retroarch/config/<core>/<core>.opt), made from
+# pandory-options.cfg once and never read from it again, so the overclock reset and the free play lines below would only work for the first game.
 if [ -s "$OURCFG" ]; then
     mkdir -p "$GAME_DIR/data/retroarch/saves" "$GAME_DIR/data/retroarch/states"
     for KV in "savefile_directory|$GAME_DIR/data/retroarch/saves" "savestate_directory|$GAME_DIR/data/retroarch/states" \
-              "savefiles_in_content_dir|false" "savestates_in_content_dir|false"; do
+              "savefiles_in_content_dir|false" "savestates_in_content_dir|false" "global_core_options|true"; do
         K="${KV%%|*}"; V="${KV#*|}"
         grep -qx "$K = \"$V\"" "$OURCFG" || { sed -i -e "/^$K = /d" "$OURCFG"; echo "$K = \"$V\"" >> "$OURCFG"; say "config: $K -> $V"; }
     done

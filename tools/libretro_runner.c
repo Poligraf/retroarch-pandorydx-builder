@@ -24,7 +24,8 @@ static int env(unsigned cmd, void *d) {
   case 9: *(const char**)d = sysdir; return 1;
   case 10: fmt = *(int*)d; return 1;
   case 15: { struct var *v = d; v->value = optlookup(v->key); fprintf(stderr,"option %s = %s\n", v->key, v->value?v->value:"(default)"); return v->value?1:0; }
-  case 16: case 17: *(int*)d = 0; return cmd==17?1:0;
+  case 16: if(getenv("SHOWVARS")){ for(struct var *v=d; v->key; v++) printf("VAR %s | %s\n", v->key, v->value); } *(int*)d = 0; return 1;
+  case 17: *(int*)d = 0; return cmd==17?1:0;
   case 27: *(void**)d = (void*)logcb; return 1;
   case 31: *(const char**)d = savedir; return 1;
   default: return 0; }
