@@ -292,6 +292,19 @@ fetch_extras() {
 	esac
 }
 
+# A patch for a core's source (core-patches/<core>.patch, made against the checkout libretro-super fetches) goes on at every build, the way
+# retroarch-pandorydx-source.patch does for RetroArch: the patch is the whole point, the next upstream core update only needs it to apply.
+# Tracked files are put back first, so a reused checkout does not get the patch twice (untracked build objects stay).
+apply_core_patch() {
+	local c="$1" p="$HERE/core-patches/$1.patch" d="$SUP/libretro-$1"
+	[ -f "$p" ] && [ -d "$d/.git" ] || return 0
+	git -C "$d" checkout -q -- . 2>/dev/null
+	if git -C "$d" apply "$p" 2>/dev/null; then note "$c: applied core-patches/$c.patch"
+		# the core's makefile does not track headers: a changed driver list must recompile the files that include it
+		grep -q '^+++ b/.*driverlist' "$p" && grep -rl --include='*.cpp' --include='*.c' 'driverlist' "$d" 2>/dev/null | xargs -r touch
+	else note "$c: core-patches/$c.patch does not apply to this checkout (upstream moved: the patch needs a look)"; return 1; fi
+}
+
 # ---------- cores ----------
 build_cores() {
 	SUP="$WORK/libretro-super"
@@ -319,6 +332,7 @@ build_cores() {
 		# a stalled GitHub clone must not hang the whole run: 4 minutes, then once more
 		( cd "$SUP" && export JOBS SHALLOW_CLONE=1 && { timeout 240 ./libretro-fetch.sh "$c" || { echo "fetch retry"; timeout 240 ./libretro-fetch.sh "$c"; }; } ) > "$clog" 2>&1
 		fetch_extras "$c"
+		apply_core_patch "$c" || { bad=$((bad+1)); continue; }
 		if ! dynarec_check "$c"; then bad=$((bad+1)); continue; fi
 		if [ "$c" = picodrive ] && ! pre_picodrive; then bad=$((bad+1)); continue; fi
 		# prboom: old glibc keeps shm_open in librt, which the core's Makefile does not link
@@ -697,6 +711,12 @@ in core_map.txt turns step 3 off, (4) the stock core. layouts/<core>.cfg is appl
 (layouts/snes9x.cfg = the SNES layout C confirm/A, A Y, B B, D X, E L, F R).
 core_map.txt has the line "#fbalpha2012 = stock" commented out, so our own build of the FBA core runs. Remove the # to run the box's own FBA core
 (the file in /usr/lib/libretro) with this RetroArch instead; it has the stock's fire buttons (A and B; our build gives A and D).
+Our FBA core is upstream fbalpha2012 plus a patch (core-patches/fbalpha2012.patch in the source repo) that adds 141 Neo Geo hack and decrypted sets
+the box's own FBA core has (mslug3nd, mslug4nd, kof97 and kof98 hacks, ...), and finds a ROM with no known CRC by its file name, as the box's core does.
+A game that our core still cannot load (a driver it lacks) makes RetroArch exit at once, and the wrapper then runs it with the stock core.
+Free play and the FBA "CPU overclock" come from pandory-options.cfg at every start: free play is switched on once per game (freeplay.done),
+the overclock is put back to 100 (above 100 the Neo Geo BIOS shows "THIS ROM CARTRIDGE IS FOR USE WITH ORIGINAL SNK BOARDS ONLY");
+an empty file named "overclock" in this folder keeps your own value. Saves, .nv and states go in data/retroarch/ in this folder, never next to the roms.
 
 Menu: hold 1 (Start) and press 2, or press Start and Select together (1+5; player 2: 2+6), opens and closes the RetroArch menu.
 Quit: hold 1 (Start) and press D (cabinet button 4) ends the game and goes back to the stock menu.
