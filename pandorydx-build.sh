@@ -352,6 +352,11 @@ build_cores() {
 			git -C "$(dirname "$mk")" checkout -q -- "$(basename "$mk")" 2>/dev/null
 			sed -i 's/^\(else \)\?ifeq (\$(platform), *unix)/\1ifneq (,$(findstring unix,$(platform)))/' "$mk"
 		done
+		# the VICE cores share one source folder: without a clean the next one links the last one's objects (x64 came out as x128,
+		# xvic, xplus4 and xpet would not load)
+		case "$c" in vice_*) git -C "$SUP/libretro-vice" clean -qfdx ;; esac
+		# np2kai: its Makefile drops the file-system source for this platform and the core then does not load
+		[ "$c" = np2kai ] && sed -i 's/SUPPORT_DIRENT = 0/SUPPORT_DIRENT = 1/' "$SUP/libretro-np2kai/sdl/Makefile.libretro"
 		case "$CMAKE_CORES" in
 		*" $c "*)
 			( cd "$SUP" && export JOBS && cmake_core "$c" ) >> "$clog" 2>&1 ;;
