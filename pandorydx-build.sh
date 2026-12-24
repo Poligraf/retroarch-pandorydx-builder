@@ -450,6 +450,10 @@ cat <<'EOF'
 # sound card and folders all come from retroarch.cfg, which is copied from THIS box's own stock RetroArch settings on the
 # first start (the boxes differ), so what works in the stock RetroArch works here. Only what was asked for is added.
 # ~ is the game folder (the launcher sets HOME to it).
+# BIOS files: Pandory's own folder, <card>/roms_pandory/bios (the stock launcher sets it per game, so the copied retroarch.cfg
+# does not have it and RetroArch would look beside each game).
+system_directory = "~/../../roms_pandory/bios"
+systemfiles_in_content_dir = "false"
 # Our cores and their .info files:
 libretro_directory = "~/userdata/retroarch/cores"
 libretro_info_path = "~/userdata/retroarch/cores"
@@ -675,7 +679,8 @@ to start a game the wrapper starts the stock one instead.
 What you add yourself: your games and the BIOS files a core needs.
 - BIOS, firmware and Kickstart files: use the folder Pandory already has for them, roms_pandory/bios/ on the card (/media/usb0/roms_pandory/bios),
   with the same file names as for the stock RetroArch (add-these-bios-files.txt in that folder lists them: kick34005.A500, scph5501.bin, ...).
-  This RetroArch takes that folder from the box's own settings, so nothing new has to be created or copied.
+  retroarch.overrides.cfg sets that folder (system_directory). The FBA 2012 and MAME 2003 arcade cores still read neogeo.zip / pgm.zip
+  from the games' own folder only.
 - Arcade BIOS sets (neogeo.zip, pgm.zip, ...) go in the same folder as the games' zip files, as for the stock RetroArch.
 
 First start: the launcher (or the redirect, from the settings the stock menu hands to RetroArch) copies THIS box's own
