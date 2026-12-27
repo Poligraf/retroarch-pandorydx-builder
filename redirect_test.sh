@@ -204,4 +204,17 @@ echo "$([ $fail = 0 ] && echo ALL-PASS || echo SOME-FAILED)"
 # the wrapper's first line is always logged, and a shell error inside it lands in the log (not nowhere)
 rm -f $GD/redirect.log; sh $W/wrapper.sh -c $W/tmp/box1.cfg -L /usr/lib/libretro/snes9x_libretro.so $HH
 grep -q "wrapper: started by" $GD/redirect.log && ok "first line logged" || bad "first line not logged"
+# the CRT version: never hand a game to the stock RetroArch unless the box is on its TV setting. Three ways into the stock one: fast failure, no game, no core.
+cp stockbin stockcopy; chmod 755 stockcopy; cp $GD/retroarch ra.normal; { cat ra.normal; printf '#\000\001x\000[CRT] Pandory CRT patch: %%s.\000y\n'; } > ra.crt; export RA_BOXMODES=$W/boxmodes
+crtcase() {  # crtcase WRAPPER -> prints how many of the three ways started the stock one
+    n=0
+    rm -f stock.args; NEW_RC=3 sh $1 -L $W/tmp/othercore.so $HH; [ -f stock.args ] && n=$((n+1))
+    mv tmp/retro_tmp tmp/rt.bak; mv tmp/pandory_rom tmp/pr.bak 2>/dev/null; rm -f stock.args; sh $1 -L $W/tmp/othercore.so $HH; [ -f stock.args ] && n=$((n+1)); mv tmp/rt.bak tmp/retro_tmp; mv tmp/pr.bak tmp/pandory_rom 2>/dev/null
+    rm -f stock.args; sh $1 -L /nonexist/x_libretro.so $HH; [ -f stock.args ] && n=$((n+1)); echo $n; }
+cat ra.crt > $GD/retroarch
+for BM in 640x480p60 1024x768p60 1280x720p60 ""; do echo "$BM" > boxmodes; [ "$(crtcase wrapper.sh)" = 0 ] && ok "CRT version, box '$BM': stock never started" || bad "CRT version, box '$BM': stock started"; done
+rm -f boxmodes; [ "$(crtcase wrapper.sh 2>/dev/null)" = 0 ] && ok "CRT version, box setting unreadable: stock never started" || bad "CRT version, unreadable setting"
+echo 384x224p65 > boxmodes; [ "$(crtcase wrapper.sh)" = 3 ] && ok "CRT version, box on 384x224: stock fallback works" || bad "CRT version, 384x224: no fallback"
+echo 640x480p60 > boxmodes; sed 's/^stock_ok() {/stock_ok() { return 0/' wrapper.sh > wm9.sh; [ "$(crtcase wm9.sh)" = 3 ] && ok "mutant (no check) is caught" || bad "MUTANT without the check survived"
+cat ra.normal > $GD/retroarch; [ "$(crtcase wrapper.sh)" = 3 ] && ok "normal version, box on 640x480: stock fallback as before" || bad "normal version lost its fallback"
 echo "$([ $fail = 0 ] && echo ALL-PASS-2 || echo SOME-FAILED-2)"

@@ -52,8 +52,16 @@ for A in "$@"; do
     PREV="$A"
 done
 
-stock() { say "starting the STOCK retroarch: $1"; unlog; exec "$STOCK" "$@"; }
-fallback() { R="$1"; shift; say "$R"; if [ -x "$STOCK" ]; then say "falling back to the stock retroarch"; unlog; exec "$STOCK" "$@"; fi; say "no stock copy to fall back to"; exit 1; }
+# The CRT version of our RetroArch only sends TV resolutions, but the stock one uses whatever the box is set to with the button on its back. So
+# behind the CRT version the stock one starts only when the box is on its own TV setting (384x224): a CRT TV must never be sent 640x480.
+stock_ok() {
+    [ -f "$NEW" ] && tr '\000' '\n' < "$NEW" 2>/dev/null | grep -q "Pandory CRT patch" || return 0      # tr: a plain grep can miss text in a program file
+    read -r BOXMODE < "${RA_BOXMODES:-/sys/class/drm/card0-LVDS-1/modes}" || BOXMODE=""
+    case "$BOXMODE" in 384x224*) return 0;; esac
+    say "CRT version, and the box is set to '${BOXMODE:-unknown}', not 384x224: the stock retroarch is NOT started, a CRT TV cannot show that"; return 1
+}
+stock() { stock_ok || exit 1; say "starting the STOCK retroarch: $1"; unlog; exec "$STOCK" "$@"; }
+fallback() { R="$1"; shift; say "$R"; stock_ok || exit 1; if [ -x "$STOCK" ]; then say "falling back to the stock retroarch"; unlog; exec "$STOCK" "$@"; fi; say "no stock copy to fall back to"; exit 1; }
 
 # the game. The stock menu serves it as an ENTRY under /tmp (/tmp/roms/<name> or /tmp/<id>.zip) and bind-mounts the real
 # file over that entry just before it starts RetroArch; the path it names can be absolute or relative to the folder
@@ -272,7 +280,7 @@ HOME="$GAME_DIR" "$NEW" ${FS:+--fullscreen} ${VERB:+--verbose} \
 RC=$?
 T1=$(date +%s)
 say "new retroarch exit code $RC after $((T1 - T0)) s"
-if [ "$RC" -ne 0 ] && [ $((T1 - T0)) -lt 5 ] && [ -x "$STOCK" ]; then
+if [ "$RC" -ne 0 ] && [ $((T1 - T0)) -lt 5 ] && [ -x "$STOCK" ] && stock_ok; then
     say "it failed at start: falling back to the stock retroarch"
     unlog; exec "$STOCK" "$@"
 fi
