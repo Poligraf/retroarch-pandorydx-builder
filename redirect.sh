@@ -274,7 +274,9 @@ export PANDORY_AUTOCREDIT
 # The box's "internal" sound device (the one that follows the volume knob) plays static with 32-bit float samples, which RetroArch
 # picks by default; the stock RetroArch used 16-bit. This makes ours ask for 16-bit samples (device test 2026-12-19).
 PANDORY_ALSA_S16=1; export PANDORY_ALSA_S16
-HOME="$GAME_DIR" "$NEW" ${FS:+--fullscreen} ${VERB:+--verbose} \
+# detailed log on (the file debug): logged in memory and copied to the card from the side (debug_run.sh), a slow card must not slow the game
+DBG=""; [ -e "$GAME_DIR/debug" ] && [ -f "$GAME_DIR/debug_run.sh" ] && DBG=1
+HOME="$GAME_DIR" ${DBG:+sh "$GAME_DIR/debug_run.sh" "$GAME_DIR/redirect-ra.log"} "$NEW" ${FS:+--fullscreen} ${VERB:+--verbose} \
     ${CFG:+-c "$CFG"} --appendconfig "$APPEND" \
     -L "$USE_CORE" "$GAME" >> "$GAME_DIR/redirect-ra.log" 2>&1
 RC=$?

@@ -425,6 +425,7 @@ package() {
 	mkdir -p "$GDIR/layouts"
 	write_snes_core_cfg > "$GDIR/layouts/snes9x.cfg"
 	write_core_map > "$GDIR/core_map.txt"
+	[ -f "$HERE/debug_run.sh" ] && cp "$HERE/debug_run.sh" "$GDIR/debug_run.sh"
 	grep -v '^[[:space:]]*#' "$HERE/cores.txt" | cut -d'|' -f1 | sed 's/[[:space:]]//g' | grep -v '^$' > "$GDIR/core_priority.txt"
 	write_launcher > "$S/roms_pandory/scripts/$GAME.sh"
 	[ -f "$HERE/redirect.sh" ] && cp "$HERE/redirect.sh" "$S/roms_pandory/scripts/zzzredirect.sh"
@@ -632,7 +633,11 @@ if ! grep -q "^input_remapping_directory = \"${GAME_DIR}/remaps\"" retroarch.cfg
     mkdir -p remaps; sed -i -e '/^input_remapping_directory = /d' retroarch.cfg; echo "input_remapping_directory = \"${GAME_DIR}/remaps\"" >> retroarch.cfg
 fi
 set -- ./"$BIN_NAME" --config "${GAME_DIR}/retroarch.cfg" --appendconfig "${GAME_DIR}/retroarch.overrides.cfg" --menu
-if [ -e "${GAME_DIR}/debug" ]; then set -- "$@" --verbose; fi
+if [ -e "${GAME_DIR}/debug" ]; then
+    set -- "$@" --verbose
+    # logged in memory and copied to the card from the side: a slow card must not slow the game
+    if [ -f "${GAME_DIR}/debug_run.sh" ] && [ "$LOG" != /dev/null ]; then set -- sh "${GAME_DIR}/debug_run.sh" "$LOG" "$@"; fi
+fi
 HOME="$GAME_DIR" \
     "$@" >> "$LOG" 2>&1
 EXIT_CODE=$?

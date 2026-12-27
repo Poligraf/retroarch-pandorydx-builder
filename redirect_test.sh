@@ -217,4 +217,11 @@ rm -f boxmodes; [ "$(crtcase wrapper.sh 2>/dev/null)" = 0 ] && ok "CRT version, 
 echo 384x224p65 > boxmodes; [ "$(crtcase wrapper.sh)" = 3 ] && ok "CRT version, box on 384x224: stock fallback works" || bad "CRT version, 384x224: no fallback"
 echo 640x480p60 > boxmodes; sed 's/^stock_ok() {/stock_ok() { return 0/' wrapper.sh > wm9.sh; [ "$(crtcase wm9.sh)" = 3 ] && ok "mutant (no check) is caught" || bad "MUTANT without the check survived"
 cat ra.normal > $GD/retroarch; [ "$(crtcase wrapper.sh)" = 3 ] && ok "normal version, box on 640x480: stock fallback as before" || bad "normal version lost its fallback"
+# detailed log (the file debug): same program, same arguments, same exit code, and the output ends up in redirect-ra.log
+cp stockbin stockcopy; chmod 755 stockcopy; echo 384x224p65 > boxmodes; sed 's/^exit /echo "ralog line"; exit /' ra.normal > $GD/retroarch; cp "$(dirname $R)/debug_run.sh" $GD/; : > $GD/redirect-ra.log
+rm -f new.args; sh wrapper.sh -L $W/tmp/othercore.so $HH; grep -v -- --verbose new.args | sed 's/  */ /g' > a.plain; : > $GD/debug; rm -f new.args; sh wrapper.sh -L $W/tmp/othercore.so $HH; RC1=$?
+[ -s a.plain ] && [ "$(sed 's/ --verbose//; s/  */ /g' new.args)" = "$(cat a.plain)" ] && grep -q -- --verbose new.args && ok "debug: same arguments plus --verbose" || bad "debug: arguments differ"
+[ $RC1 = 0 ] && grep -q "=== end, exit code 0" $GD/redirect-ra.log && [ "$(grep -c "ralog line" $GD/redirect-ra.log)" = 2 ] && ok "debug: output in redirect-ra.log" || bad "debug: log"
+rm -f stock.args; NEW_RC=3 sh wrapper.sh -L $W/tmp/othercore.so $HH; [ -f stock.args ] && ok "debug: fast failure -> stock" || bad "debug: fallback lost"
+rm $GD/debug_run.sh; rm -f new.args; sh wrapper.sh -L $W/tmp/othercore.so $HH; [ -f new.args ] && ok "debug without debug_run.sh still starts the game" || bad "debug without helper"; rm $GD/debug
 echo "$([ $fail = 0 ] && echo ALL-PASS-2 || echo SOME-FAILED-2)"
