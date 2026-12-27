@@ -46,7 +46,7 @@ Extract the zip onto the root of the card (`pandory/retroarch/` and `roms_pandor
 
 Nothing is shipped from one box: the boxes differ. On the first start the launcher (or the redirect wrapper, from the file the stock
 menu hands to RetroArch with `-c`) copies THIS box's own stock settings to `retroarch.cfg` and uses that copy from then on, so keys,
-video and sound are the box's. `retroarch.overrides.cfg` adds only: our cores folder, CC resampler, rewind, achievements, hotkeys,
+video and sound are the box's. `retroarch.overrides.cfg` adds only: our cores folder, CC resampler, rewind, hotkeys,
 no FPS overlay, volume -22 dB. A `retroarch.cfg` saved by the earlier pdxkbd build is put aside (`.old-pdxkbd`) and replaced.
 The pdxkbd joystick driver is still in the source patch but is not used (the box's config picks its own input driver).
 

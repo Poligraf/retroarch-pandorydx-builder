@@ -465,9 +465,10 @@ rewind_enable = "true"
 rewind_granularity = "6"
 rewind_buffer_size = "1048576"
 rewind_buffer_size_step = "1"
-# RetroAchievements on. Needs the network (USB Ethernet) and a login (menu: Settings > Achievements).
+# RetroAchievements are off until you turn them on (menu: Settings > Achievements, log in, then save the configuration; needs the
+# network, USB Ethernet). Turned on without a login, RetroArch shows "Missing RetroAchievements account information" at every game.
+# The switch (cheevos_enable) is not set here on purpose: this file is applied at every start and would undo your choice.
 # Hardcore mode is off, because it forbids rewind and save states.
-cheevos_enable = "true"
 cheevos_hardcore_mode_enable = "false"
 # Hotkeys, on the keyboard like the rest of the box's input (the box's own keys and drivers are not touched):
 # hold 1 (Start) and press 2 = RetroArch menu, A quicksave, B quickload, C rewind (hold), D QUIT, E/F save slot -/+.
@@ -481,6 +482,8 @@ input_exit_emulator = "d"
 input_cheat_toggle = "nul"
 input_state_slot_decrease = "e"
 input_state_slot_increase = "f"
+# No yellow "Video refresh rate changed to ..." message over the first seconds of a game.
+notification_show_refresh_rate = "false"
 # No on-screen FPS or statistics (the stock menu's config switched them on).
 fps_show = "false"
 statistics_show = "false"
@@ -686,7 +689,7 @@ What you add yourself: your games and the BIOS files a core needs.
 First start: the launcher (or the redirect, from the settings the stock menu hands to RetroArch) copies THIS box's own
 RetroArch settings to retroarch.cfg here and uses that copy from then on, so the keys, video and sound of your box are kept, and makes the folders
 RetroArch writes to (userdata/, data/, tmp/). Nothing is extracted. retroarch.overrides.cfg is applied on top at every
-start (cores folder, CC resampler, rewind, achievements, the hotkeys below): edit that file to change them.
+start (cores folder, CC resampler, rewind, the hotkeys below): edit that file to change them.
 
 Controls
   Keys, video and sound are the box's own: its stock RetroArch settings are copied once, on the first start, and used from then
@@ -700,9 +703,9 @@ Controls
 
 Sound: the box's sound settings are kept (only the stock tinyalsa driver, which this build lacks, becomes alsathread); the resampler is the cheap NEON one (audio_resampler = "CC").
 
-RetroAchievements: switched on. It needs the network: run your load_usbeth.sh (USB Ethernet drivers in pandory/mods)
-before starting RetroArch, and enter your RetroAchievements login under Settings > Achievements (or in retroarch.cfg).
-Without a network the game just plays without achievements. Hardcore mode is off, so rewind and save states stay usable.
+RetroAchievements: off until you turn them on under Settings > Achievements. Enter your login there and save the configuration
+(or put cheevos_enable = "true" and the login in retroarch.cfg). They need the network: run your load_usbeth.sh (USB Ethernet
+drivers in pandory/mods) before starting RetroArch. Hardcore mode is off, so rewind and save states stay usable.
 
 Redirect (optional, this session only): run "zzzredirect" from the front end and every game the stock menu starts with
 RetroArch runs with this RetroArch instead (your box's settings, copied once to retroarch.cfg, plus retroarch.overrides.cfg, our core of the same name).
