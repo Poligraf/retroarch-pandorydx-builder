@@ -162,6 +162,15 @@ if [ ! -f "$OURCFG" ] && [ -n "$CFG" ] && [ -f "$CFG" ]; then
     if grep -q '^audio_driver = "tinyalsa"' "$OURCFG"; then sed -i 's/^audio_driver = "tinyalsa"/audio_driver = "alsathread"/' "$OURCFG"; say "config: audio_driver tinyalsa -> alsathread"; fi
 fi
 if [ -s "$OURCFG" ]; then CFG="$OURCFG"; fi
+# The box's factory settings show a fixed picture of 1280x720 (aspect 23, "custom"); the box's own menu changes that for every game it starts.
+# Copied as they are, RetroArch's menu and the games are mostly off the screen (seen on a DX 5000). 0 = 4:3, what the box's menu sets.
+if [ -s "$OURCFG" ] && grep -q '^aspect_ratio_index = "23"' "$OURCFG" && grep -q '^custom_viewport_width = "1280"' "$OURCFG" && grep -q '^custom_viewport_height = "720"' "$OURCFG"; then
+    sed -i 's/^aspect_ratio_index = "23"/aspect_ratio_index = "0"/' "$OURCFG"; say "config: fixed 1280x720 picture -> 4:3"
+fi
+# The box switches RetroArch's play history off. "History" and "Favorites" then stay in the main menu as two lines without a name that do nothing: hidden.
+if [ -s "$OURCFG" ] && grep -q '^history_list_enable = "false"' "$OURCFG" && grep -qE '^content_show_(history|favorites) = "true"' "$OURCFG"; then
+    sed -i -E 's/^content_show_(history|favorites) = "true"/content_show_\1 = "false"/' "$OURCFG"; say "config: history is off, its menu lines are hidden"
+fi
 # every start, not only the first: an empty sound card in our copy (it came from the stock config, or an older build) is static; "internal" (the stock device) plays
 if [ -s "$OURCFG" ] && grep -q '^audio_device = ""' "$OURCFG"; then
     sed -i 's/^audio_device = ""/audio_device = "internal"/' "$OURCFG"; say "config: audio_device was empty (static), set to internal"

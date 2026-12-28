@@ -606,6 +606,15 @@ if [ ! -f retroarch.cfg ]; then
            -e 's/^video_driver = "drm"/video_driver = "gl"/' -e 's/^menu_driver = "xmb"/menu_driver = "rgui"/' retroarch.cfg
     echo "config: audio_device internal, joypad nul, video gl, menu rgui" >> "$LOG"
 fi
+# The box's factory settings show a fixed picture of 1280x720 (aspect 23, "custom"); the box's own menu changes that for every game it starts.
+# Copied as they are, RetroArch's menu and the games are mostly off the screen (seen on a DX 5000). 0 = 4:3, what the box's menu sets.
+if [ -s retroarch.cfg ] && grep -q '^aspect_ratio_index = "23"' retroarch.cfg && grep -q '^custom_viewport_width = "1280"' retroarch.cfg && grep -q '^custom_viewport_height = "720"' retroarch.cfg; then
+    sed -i 's/^aspect_ratio_index = "23"/aspect_ratio_index = "0"/' retroarch.cfg; echo "config: fixed 1280x720 picture -> 4:3" >> "$LOG"
+fi
+# The box switches RetroArch's play history off. "History" and "Favorites" then stay in the main menu as two lines without a name that do nothing: hidden.
+if [ -s retroarch.cfg ] && grep -q '^history_list_enable = "false"' retroarch.cfg && grep -qE '^content_show_(history|favorites) = "true"' retroarch.cfg; then
+    sed -i -E 's/^content_show_(history|favorites) = "true"/content_show_\1 = "false"/' retroarch.cfg; echo "config: history is off, its menu lines are hidden" >> "$LOG"
+fi
 # every start, not only the first: an empty sound card in our copy is static; "internal" (the stock device) plays
 if grep -q '^audio_device = ""' retroarch.cfg 2>/dev/null; then
     sed -i 's/^audio_device = ""/audio_device = "internal"/' retroarch.cfg; echo "config: audio_device was empty (static), set to internal" >> "$LOG"
@@ -671,6 +680,10 @@ CONTROLS ON THE CABINET
 
 INSTALL, START ON ITS OWN: extract the zip onto the root of the card. This adds pandory/retroarch/ and
 roms_pandory/scripts/retroarch.sh; start "retroarch" from the front end to run RetroArch by itself.
+
+HISTORY AND FAVORITES: the box switches RetroArch's history off, so the two are not in the main menu (until 20261228 they were two empty lines). To
+use them, turn the history on in Settings > Playlists, show both again in Settings > User Interface > Menu Item Visibility, then
+Configuration File > Save Current Configuration.
 
 INSTALL, FOR THE STOCK MENU'S GAMES (the redirect): delete pandory/retroarch/ and any older retroarch.sh, redirect.sh, redirect_off.sh in roms_pandory/scripts/ on the card, extract the zip onto
 the root of the card (it merges with pandory/ and roms_pandory/), PLAY ONE GAME from the stock menu and quit it, then run "zzzredirect".
